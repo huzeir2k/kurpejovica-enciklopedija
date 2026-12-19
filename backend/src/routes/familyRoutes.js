@@ -8,7 +8,7 @@ import express from 'express'
 import * as familyController from '../controllers/familyController.js'
 import { authenticateToken, requireEditor } from '../middleware/auth.js'
 import { validate } from '../validators/schemas.js'
-import { createFamilyMemberSchema, updateFamilyMemberSchema } from '../validators/schemas.js'
+import { createFamilyMemberSchema, updateFamilyMemberSchema, createRelationshipSchema } from '../validators/schemas.js'
 
 const router = express.Router()
 
@@ -58,8 +58,9 @@ router.put('/:id', authenticateToken, requireEditor, validate(updateFamilyMember
  * Protected endpoint to create family relationship
  * Requires: authenticateToken, editor+ role
  * Body: related_member_id, relationship_type
+ * Meaning: member :id is <relationship_type> of related_member_id
  */
-router.post('/:id/relationships', authenticateToken, requireEditor, familyController.createFamilyRelationship)
+router.post('/:id/relationships', authenticateToken, requireEditor, validate(createRelationshipSchema), familyController.createFamilyRelationship)
 
 /**
  * DELETE /family-members/:id

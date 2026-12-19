@@ -7,18 +7,26 @@
  */
 
 import express from 'express'
-import { authenticateToken, requireAdmin } from '../middleware/auth.js'
+import { authenticateToken, requireEditor } from '../middleware/auth.js'
 import multer from 'multer'
-import path from 'path'
 import fs from 'fs'
 import * as Image from '../models/Image.js'
 
 const router = express.Router()
 
 // Configure multer for image uploads
-const uploadDir = 'uploads/images'
+export const uploadDir = process.env.UPLOAD_DIR || 'uploads/images'
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true })
+}
+
+// Accepted image types and the extension each is stored under. The extension never
+// comes from the uploaded filename, so nobody can get e.g. an .html file served.
+const IMAGE_EXTENSIONS = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
 }
 
 const storage = multer.diskStorage({
@@ -27,7 +35,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
-    cb(null, uniqueSuffix + path.extname(file.originalname))
+    cb(null, uniqueSuffix + IMAGE_EXTENSIONS[file.mimetype])
   }
 })
 
@@ -35,11 +43,12 @@ const upload = multer({
   storage,
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
   fileFilter: (req, file, cb) => {
-    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-    if (allowedMimes.includes(file.mimetype)) {
+    if (Object.hasOwn(IMAGE_EXTENSIONS, file.mimetype)) {
       cb(null, true)
     } else {
-      cb(new Error('Only image files are allowed'))
+      const error = new Error('Only JPEG, PNG, WebP and GIF images are allowed')
+      error.status = 400
+      cb(error)
     }
   }
 })
@@ -59,7 +68,7 @@ const upload = multer({
  * 
  * Note: Either family_member_id or article_id required
  */
-router.post('/upload', authenticateToken, requireAdmin, upload.single('file'), async (req, res, next) => {
+router.post('/upload', authenticateToken, requireEditor, upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' })
@@ -197,7 +206,7 @@ router.get('/member/:memberId/primary', async (req, res, next) => {
  * - is_primary: Whether this is primary image
  * - family_member_id: (required if setting as primary)
  */
-router.put('/:imageId', authenticateToken, requireAdmin, async (req, res, next) => {
+router.put('/:imageId', authenticateToken, requireEditor, async (req, res, next) => {
   try {
     const { imageId } = req.params
     const { caption, alt_text, description, display_width, is_primary, family_member_id } = req.body
@@ -240,7 +249,7 @@ router.put('/:imageId', authenticateToken, requireAdmin, async (req, res, next) 
  * Delete image
  * DELETE /images/:imageId
  */
-router.delete('/:imageId', authenticateToken, requireAdmin, async (req, res, next) => {
+router.delete('/:imageId', authenticateToken, requireEditor, async (req, res, next) => {
   try {
     const { imageId } = req.params
 

@@ -11,6 +11,7 @@ import FormTextarea from '@/components/FormTextarea.vue'
 import Button from '@/components/Button.vue'
 import ImageGallery from '@/components/ImageGallery.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
+import ImageEditor from '@/components/ImageEditor.vue'
 
 const authStore = useAuthStore()
 
@@ -24,6 +25,7 @@ const saving = ref(false)
 const error = ref('')
 const success = ref('')
 const categories = ref([])
+const editingImage = ref(null)
 
 // Form data
 const formData = ref({
@@ -31,6 +33,11 @@ const formData = ref({
   category: '',
   content: '',
 })
+
+// Includes a category just typed in, so the select can show it
+const categoryOptions = computed(() =>
+  [...new Set([...categories.value, formData.value.category])].filter(Boolean)
+)
 
 /**
  * Load all articles
@@ -108,6 +115,7 @@ function closeEditor() {
   isCreating.value = false
   formData.value = { title: '', category: '', content: '' }
   images.value = []
+  editingImage.value = null
   error.value = ''
   success.value = ''
 }
@@ -146,7 +154,7 @@ async function saveArticle() {
       success.value = 'Article updated successfully!'
     }
 
-    await loadArticles()
+    await Promise.all([loadArticles(), loadCategories()])
     setTimeout(() => closeEditor(), 1500)
   } catch (err) {
     error.value = err.response?.data?.error || 'Failed to save article'
@@ -220,10 +228,12 @@ async function refreshArticleImages() {
 /**
  * Handle image delete
  */
-async function handleImageDelete(imageId) {
+async function handleImageDelete(image) {
+  if (!confirm('Are you sure you want to delete this image?')) return
+
   try {
-    await api.delete(`/images/${imageId}`)
-    images.value = images.value.filter(img => img.id !== imageId)
+    await api.delete(`/images/${image.id}`)
+    images.value = images.value.filter(img => img.id !== image.id)
     success.value = 'Image deleted successfully!'
   } catch (err) {
     error.value = 'Failed to delete image'
@@ -231,11 +241,10 @@ async function handleImageDelete(imageId) {
 }
 
 /**
- * Handle image edit
+ * Ask for a category that does not exist yet
  */
-function handleImageEdit(imageId) {
-  // TODO: Implement image editing modal
-  console.log('Edit image:', imageId)
+function chooseCategory(value) {
+  formData.value.category = value === '_new' ? window.prompt('New category name:')?.trim() || '' : value
 }
 
 /**
@@ -301,7 +310,7 @@ onMounted(async () => {
       <div class="editor-header">
         <Button variant="secondary" @click="closeEditor">← Back</Button>
         <div class="editor-title">
-          {{ isCreating ? 'New Article' : article.title }}
+          {{ isCreating ? 'New Article' : selectedArticle.title }}
         </div>
       </div>
 
@@ -325,12 +334,10 @@ onMounted(async () => {
           :value="formData.category"
           :options="[
             { value: '', label: 'No category' },
-            ...categories.map(cat => ({ value: cat, label: cat })),
+            ...categoryOptions.map(cat => ({ value: cat, label: cat })),
             { value: '_new', label: '+ Create new category' },
           ]"
-          @update:value="
-            formData.category = $event === '_new' ? prompt('New category name:') || '' : $event
-          "
+          @update:value="chooseCategory"
         />
 
         <!-- Content -->
@@ -339,7 +346,7 @@ onMounted(async () => {
           label="Article Content"
           :value="formData.content"
           placeholder="Enter article content here..."
-          rows="20"
+          :rows="20"
           @update:value="formData.content = $event"
         />
 
@@ -366,7 +373,15 @@ onMounted(async () => {
               :images="images"
               :isAdmin="true"
               @delete="handleImageDelete"
-              @edit="handleImageEdit"
+              @edit="editingImage = $event"
+            />
+            <ImageEditor
+              v-if="editingImage"
+              :key="editingImage.id"
+              :image="editingImage"
+              @save="refreshArticleImages"
+              @delete="refreshArticleImages"
+              @close="editingImage = null"
             />
           </div>
 

@@ -29,6 +29,7 @@ import FormSelect from '@/components/FormSelect.vue'
 import Button from '@/components/Button.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import api from '@/services/api'
+import { imageUrl } from '@/utils/imageUrl'
 
 const props = defineProps({
   image: {
@@ -139,7 +140,7 @@ async function deleteImage() {
     <div class="editor-preview">
       <h3>Preview</h3>
       <img
-        :src="image.url"
+        :src="imageUrl(image)"
         :alt="editData.altText || 'Image'"
         :style="{ maxWidth: editData.displayWidth }"
       />
@@ -151,7 +152,7 @@ async function deleteImage() {
       <h3>Edit Details</h3>
 
       <FormInput
-        id="caption"
+        id="edit-caption"
         label="Caption"
         type="text"
         :value="editData.caption"
@@ -160,7 +161,7 @@ async function deleteImage() {
       />
 
       <FormInput
-        id="altText"
+        id="edit-altText"
         label="Alt Text"
         type="text"
         :value="editData.altText"
@@ -169,7 +170,7 @@ async function deleteImage() {
       />
 
       <FormTextarea
-        id="description"
+        id="edit-description"
         label="Description"
         :value="editData.description"
         placeholder="Detailed description..."
@@ -178,7 +179,7 @@ async function deleteImage() {
       />
 
       <FormSelect
-        id="displayWidth"
+        id="edit-displayWidth"
         label="Display Width"
         :value="editData.displayWidth"
         :options="displayWidthOptions"

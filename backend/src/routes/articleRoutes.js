@@ -8,10 +8,15 @@
 import express from 'express'
 import * as articleController from '../controllers/articleController.js'
 import { authenticateToken, requireAdmin } from '../middleware/auth.js'
-import { validate } from '../validators/schemas.js'
-import { createArticleSchema, updateArticleSchema, translateArticleSchema } from '../validators/schemas.js'
+import { validate, createArticleSchema, updateArticleSchema, translationParamsSchema } from '../validators/schemas.js'
 
 const router = express.Router()
+
+/**
+ * GET /articles
+ * Public endpoint to list all biographies with member names
+ */
+router.get('/', articleController.getAllArticles)
 
 /**
  * GET /articles/languages
@@ -51,7 +56,7 @@ router.get('/member/:memberId', articleController.getArticlesByMember)
  * Requires: authenticateToken, admin role
  * Body: family_member_id, language, content, template_type (optional)
  */
-router.post('/', authenticateToken, requireAdmin, articleController.createArticle)
+router.post('/', authenticateToken, requireAdmin, validate(createArticleSchema), articleController.createArticle)
 
 /**
  * PUT /articles/:id
@@ -59,7 +64,7 @@ router.post('/', authenticateToken, requireAdmin, articleController.createArticl
  * Requires: authenticateToken, admin role
  * Body: content
  */
-router.put('/:id', authenticateToken, requireAdmin, articleController.updateArticle)
+router.put('/:id', authenticateToken, requireAdmin, validate(updateArticleSchema), articleController.updateArticle)
 
 /**
  * DELETE /articles/:id
@@ -69,11 +74,18 @@ router.put('/:id', authenticateToken, requireAdmin, articleController.updateArti
 router.delete('/:id', authenticateToken, requireAdmin, articleController.deleteArticle)
 
 /**
- * POST /articles/:id/translate
- * Protected admin endpoint to translate article to another language using Google Translate
+ * PUT /articles/:id/translations/:language
+ * Protected admin endpoint to write or replace a translation
  * Requires: authenticateToken, admin role
- * Body: targetLanguage
+ * Body: content
  */
-router.post('/:id/translate', authenticateToken, requireAdmin, articleController.translateArticle)
+router.put(
+  '/:id/translations/:language',
+  authenticateToken,
+  requireAdmin,
+  validate(translationParamsSchema, 'params'),
+  validate(updateArticleSchema),
+  articleController.saveTranslation
+)
 
 export default router

@@ -1,21 +1,17 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { useLanguageStore } from '@/stores/language'
 import api from '@/services/api'
 import { articleService } from '@/services/articleService'
 import PageHeader from '@/components/PageHeader.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import FormInput from '@/components/FormInput.vue'
 import FormSelect from '@/components/FormSelect.vue'
 import FormTextarea from '@/components/FormTextarea.vue'
 import Button from '@/components/Button.vue'
 import ImageGallery from '@/components/ImageGallery.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
+import ImageEditor from '@/components/ImageEditor.vue'
 
-const authStore = useAuthStore()
-const languageStore = useLanguageStore()
 
 // State
 const articles = ref([])
@@ -29,7 +25,8 @@ const saving = ref(false)
 const error = ref('')
 const success = ref('')
 const selectedTemplate = ref('basic')
-const fileInput = ref(null)
+const editingImage = ref(null)
+const translationForm = ref({ language: '', content: '' })
 
 // Form data
 const formData = ref({
@@ -54,6 +51,11 @@ const languageOptions = Object.entries(languages).map(([code, label]) => ({
   value: code,
   label,
 }))
+
+// The original language is edited above, not as a translation
+const translationLanguages = computed(() =>
+  languageOptions.filter(option => option.value !== selectedArticle.value?.language)
+)
 
 /**
  * Load articles
@@ -95,6 +97,9 @@ async function selectArticle(article) {
     content: article.content,
   }
 
+  translationForm.value = { language: '', content: '' }
+  editingImage.value = null
+
   // Load translations
   try {
     const response = await api.get(`/articles/${article.id}/translations`)
@@ -118,6 +123,7 @@ async function selectArticle(article) {
 function startNewArticle() {
   isNewArticle.value = true
   selectedArticle.value = null
+  selectedTemplate.value = 'basic'
   formData.value = {
     family_member_id: '',
     language: 'sr',
@@ -152,6 +158,17 @@ function getTemplateContent(template) {
 }
 
 /**
+ * Switch the starting template, without discarding text already written
+ */
+function changeTemplate(template) {
+  const untouched = formData.value.content.trim() === getTemplateContent(selectedTemplate.value).trim()
+  selectedTemplate.value = template
+  if (untouched || !formData.value.content.trim()) {
+    formData.value.content = getTemplateContent(template)
+  }
+}
+
+/**
  * Insert template into editor
  */
 function insertTemplate(template) {
@@ -177,25 +194,27 @@ async function saveArticle() {
         error.value = 'Please select a family member'
         return
       }
-      await api.post('/articles', {
+      const response = await api.post('/articles', {
         family_member_id: parseInt(formData.value.family_member_id),
         language: formData.value.language,
         content: formData.value.content,
       })
+      // Keep the new biography open so images and translations can be added
+      await loadArticles()
+      const created = articles.value.find(a => a.id === response.data.id)
+      if (created) await selectArticle(created)
       success.value = 'Article created successfully!'
-      loadArticles()
-      isNewArticle.value = false
     } else {
       await api.put(`/articles/${selectedArticle.value.id}`, {
         content: formData.value.content,
       })
+      await loadArticles()
       success.value = 'Article updated successfully!'
-      loadArticles()
     }
-
-    setTimeout(() => closeEditor(), 2000)
   } catch (err) {
-    error.value = err.response?.data?.error || 'Failed to save article'
+    error.value = err.response?.status === 409
+      ? 'This family member already has a biography. Open it from the list to edit or translate it.'
+      : err.response?.data?.error || 'Failed to save article'
   } finally {
     saving.value = false
   }
@@ -223,21 +242,37 @@ async function deleteArticle() {
 }
 
 /**
- * Translate article
+ * Open a language for translation, with any saved text filled in
  */
-async function translateArticle() {
-  const targetLang = prompt('Enter target language code (en, fr, de, sv, it, es, sq, tr):')
-  if (!targetLang) return
+function selectTranslation(language) {
+  translationForm.value = {
+    language,
+    content: translations.value.find(t => t.language === language)?.content || '',
+  }
+}
+
+/**
+ * Save the translation being written
+ */
+async function saveTranslation() {
+  const { language, content } = translationForm.value
+  if (!content.trim()) {
+    error.value = 'Translation cannot be empty'
+    return
+  }
+
+  saving.value = true
+  error.value = ''
+  success.value = ''
 
   try {
-    await api.post(`/articles/${selectedArticle.value.id}/translate`, {
-      targetLanguage: targetLang,
-    })
-    success.value = `Article translated to ${getLanguageName(targetLang)} successfully!`
-    const response = await api.get(`/articles/${selectedArticle.value.id}/translations`)
-    translations.value = response.data || []
+    const saved = await articleService.saveTranslation(selectedArticle.value.id, language, content)
+    translations.value = [...translations.value.filter(t => t.language !== language), saved]
+    success.value = `${getLanguageName(language)} translation saved!`
   } catch (err) {
-    error.value = err.response?.data?.error || 'Translation failed'
+    error.value = err.response?.data?.error || 'Failed to save translation'
+  } finally {
+    saving.value = false
   }
 }
 
@@ -254,7 +289,7 @@ async function handleImageUpload() {
  */
 async function refreshArticleImages() {
   try {
-    const response = await api.get(`/images/article/${selectedArticle.value.id}`)
+    const response = await api.get(`/images/member/${selectedArticle.value.family_member_id}`)
     images.value = response.data.images || []
   } catch (err) {
     console.error('Failed to refresh images:', err)
@@ -264,23 +299,18 @@ async function refreshArticleImages() {
 /**
  * Handle image delete
  */
-async function handleImageDelete(imageId) {
+async function handleImageDelete(image) {
+  if (!confirm('Are you sure you want to delete this image?')) return
+
   try {
-    await api.delete(`/images/${imageId}`)
-    images.value = images.value.filter(img => img.id !== imageId)
+    await api.delete(`/images/${image.id}`)
+    images.value = images.value.filter(img => img.id !== image.id)
     success.value = 'Image deleted successfully!'
   } catch (err) {
     error.value = 'Failed to delete image'
   }
 }
 
-/**
- * Handle image edit
- */
-function handleImageEdit(imageId) {
-  // TODO: Implement image editing modal
-  console.log('Edit image:', imageId)
-}
 
 /**
  * Helper functions
@@ -312,15 +342,15 @@ onMounted(async () => {
 <template>
   <div class="article-editor-page">
     <PageHeader
-      :title="isNewArticle ? 'Create Article' : 'Edit Article'"
+      :title="isNewArticle ? 'Create Biography' : selectedArticle ? 'Edit Biography' : 'Biographies'"
     />
 
     <!-- Article List (if no article selected) -->
     <div v-if="!selectedArticle && !isNewArticle" class="article-list-section">
       <div class="section-header">
-        <h2>Articles</h2>
+        <h2>Biographies</h2>
         <Button variant="primary" @click="startNewArticle">
-          + New Article
+          + New Biography
         </Button>
       </div>
 
@@ -361,6 +391,22 @@ onMounted(async () => {
         </div>
       </div>
 
+      <div class="editor-status">
+        <!-- Status Messages -->
+        <AlertMessage
+          v-if="error"
+          type="error"
+          :message="error"
+          @dismiss="error = ''"
+        />
+        <AlertMessage
+          v-if="success"
+          type="success"
+          :message="success"
+          @dismiss="success = ''"
+        />
+      </div>
+
       <!-- Form -->
       <div class="editor-form">
         <!-- Member Selection (for new articles) -->
@@ -369,7 +415,7 @@ onMounted(async () => {
           id="member"
           label="Select Family Member"
           :value="formData.family_member_id"
-          :options="familyMembers.map(m => ({ value: m.id, label: `${m.name} (${m.birth_year})` }))"
+          :options="familyMembers.map(m => ({ value: m.id, label: m.birth_year ? `${m.name} (${m.birth_year})` : m.name }))"
           required
           @update:value="formData.family_member_id = $event"
         />
@@ -390,13 +436,14 @@ onMounted(async () => {
           v-if="isNewArticle"
           id="template"
           label="Template"
+          required
           :value="selectedTemplate"
           :options="[
             { value: 'basic', label: 'Basic (Section + Paragraph)' },
             { value: 'infobox', label: 'With Infobox' },
-            { value: 'fullFeatured', label: 'Full Featured (Wikipedia-style)' },
+            { value: 'table', label: 'Table' },
           ]"
-          @update:value="selectedTemplate = $event"
+          @update:value="changeTemplate"
         />
 
         <!-- Content Editor -->
@@ -405,7 +452,7 @@ onMounted(async () => {
           label="Article Content (HTML)"
           :value="formData.content"
           placeholder="Enter article content in HTML..."
-          rows="20"
+          :rows="20"
           @update:value="formData.content = $event"
         />
 
@@ -446,20 +493,6 @@ onMounted(async () => {
           </Button>
           <Button variant="secondary" @click="closeEditor">Cancel</Button>
         </div>
-
-        <!-- Status Messages -->
-        <AlertMessage
-          v-if="error"
-          type="error"
-          :message="error"
-          @dismiss="error = ''"
-        />
-        <AlertMessage
-          v-if="success"
-          type="success"
-          :message="success"
-          @dismiss="success = ''"
-        />
       </div>
 
       <!-- Translations Section -->
@@ -477,16 +510,35 @@ onMounted(async () => {
             </span>
           </div>
         </div>
-        <Button variant="secondary" @click="translateArticle">
-          Auto-translate to Other Languages
-        </Button>
+        <div class="editor-form">
+          <FormSelect
+            id="translation-language"
+            label="Write or edit a translation"
+            :value="translationForm.language"
+            :options="translationLanguages"
+            @update:value="selectTranslation"
+          />
+          <template v-if="translationForm.language">
+            <FormTextarea
+              id="translation-content"
+              :label="`${getLanguageName(translationForm.language)} text (HTML)`"
+              :value="translationForm.content"
+              placeholder="Write the translation here..."
+              :rows="14"
+              @update:value="translationForm.content = $event"
+            />
+            <Button variant="primary" :loading="saving" @click="saveTranslation">
+              Save Translation
+            </Button>
+          </template>
+        </div>
       </div>
 
       <!-- Images Section -->
       <div v-if="!isNewArticle" class="images-section">
-        <h3>Article Images</h3>
+        <h3>Member Photos</h3>
         <p class="images-hint">
-          Upload images to display in the article gallery. You can add up to 10 images.
+          Shown in the gallery on this family member's page. You can add up to 10 images.
         </p>
         
         <!-- Image Gallery -->
@@ -496,7 +548,15 @@ onMounted(async () => {
             :images="images"
             :isAdmin="true"
             @delete="handleImageDelete"
-            @edit="handleImageEdit"
+            @edit="editingImage = $event"
+          />
+          <ImageEditor
+            v-if="editingImage"
+            :key="editingImage.id"
+            :image="editingImage"
+            @save="refreshArticleImages"
+            @delete="refreshArticleImages"
+            @close="editingImage = null"
           />
         </div>
 
@@ -504,7 +564,7 @@ onMounted(async () => {
         <div class="upload-subsection">
           <h4>Add Images</h4>
           <ImageUploader
-            :articleId="selectedArticle.id"
+            :familyMemberId="selectedArticle.family_member_id"
             :maxImages="10"
             @upload-success="handleImageUpload"
             @upload-error="(err) => error = err"

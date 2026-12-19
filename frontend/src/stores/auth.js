@@ -36,6 +36,9 @@ export const useAuthStore = defineStore('auth', () => {
    */
   const loading = ref(false)
 
+  /** Session request in progress, if any */
+  let pendingFetch = null
+
   /**
    * COMPUTED PROPERTIES
    */
@@ -152,14 +155,22 @@ export const useAuthStore = defineStore('auth', () => {
    *   console.log("User:", auth.user.name)
    * }
    */
-  async function fetchCurrentUser() {
-    if (!token.value) return
-    loading.value = true
-    try {
-      user.value = await authService.getCurrentUser()
-    } finally {
-      loading.value = false
-    }
+  function fetchCurrentUser() {
+    if (!token.value || user.value) return Promise.resolve()
+
+    // App startup and the router guard may both ask; share one request
+    pendingFetch ??= (async () => {
+      loading.value = true
+      try {
+        user.value = await authService.getCurrentUser()
+        // The API layer discards a rejected token; mirror that here
+        token.value = authService.getToken()
+      } finally {
+        loading.value = false
+        pendingFetch = null
+      }
+    })()
+    return pendingFetch
   }
 
   /**

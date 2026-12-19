@@ -6,9 +6,8 @@
 
 import express from 'express'
 import * as authController from '../controllers/authController.js'
-import { authenticateToken } from '../middleware/auth.js'
-import { validate } from '../validators/schemas.js'
-import { loginSchema, registerSchema } from '../validators/schemas.js'
+import { authenticateToken, requireAdmin } from '../middleware/auth.js'
+import { validate, loginSchema, registerSchema, updateRoleSchema } from '../validators/schemas.js'
 
 const router = express.Router()
 
@@ -28,9 +27,29 @@ router.get('/me', authenticateToken, authController.getCurrentUser)
 
 /**
  * POST /auth/register
- * Endpoint to register a new user (typically used by admin to create users)
- * Returns created user information
+ * Protected admin endpoint to create a user account
+ * Body: email, password, name, role (optional, defaults to viewer)
  */
-router.post('/register', validate(registerSchema), authController.register)
+router.post('/register', authenticateToken, requireAdmin, validate(registerSchema), authController.register)
+
+/**
+ * GET /auth/users
+ * Protected admin endpoint to list all user accounts
+ */
+router.get('/users', authenticateToken, requireAdmin, authController.getUsers)
+
+/**
+ * PUT /auth/users/:id/role
+ * Protected admin endpoint to change a user's role
+ * Body: role
+ */
+router.put('/users/:id/role', authenticateToken, requireAdmin, validate(updateRoleSchema), authController.updateRole)
+
+/**
+ * DELETE /auth/users/:id
+ * Protected admin endpoint to deactivate a user
+ * The row is kept because articles, images and audit logs reference it
+ */
+router.delete('/users/:id', authenticateToken, requireAdmin, authController.deactivateUser)
 
 export default router

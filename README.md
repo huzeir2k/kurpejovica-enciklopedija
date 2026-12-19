@@ -12,7 +12,7 @@ A **mobile-friendly Wikipedia-inspired** family encyclopedia platform with restr
 - 🌍 **Multi-Language Support**: 9 languages (Serbo-Croatian, English, French, German, Swedish, Italian, Spanish, Albanian, Turkish)
 - 👨‍👩‍👧‍👦 **Family Tree Management**: Complete family relationships and genealogy
 - 📝 **Article Management**: Rich content for each family member
-- 🔄 **Automatic Translation**: DeepL API integration for instant translations
+- 🔄 **Translations**: Written by hand, with the original shown when a language is missing
 - 📊 **Audit Logging**: Complete history of all changes
 - 🔒 **Security**: JWT authentication, role-based access control, encrypted passwords
 
@@ -32,7 +32,6 @@ A **mobile-friendly Wikipedia-inspired** family encyclopedia platform with restr
 - PostgreSQL (database)
 - JWT (authentication)
 - Joi (validation)
-- DeepL API (translation)
 - Docker & Docker Compose
 
 **Deployment:**
@@ -110,8 +109,11 @@ cp .env.example .env
 # Initialize database
 npm run migrate
 
-# Seed sample data (optional)
+# Create the first admin (set ADMIN_EMAIL and ADMIN_PASSWORD in .env first)
 npm run seed
+
+# Run the tests (wipes the database, so its name must end in _test)
+DB_NAME=kurpejovica_test npm test
 
 # Start development server
 npm run dev
@@ -164,7 +166,7 @@ This starts:
 
 ### Multi-Language Support
 - 9 language options
-- Automatic translation via DeepL API
+- Translations written by admins, no paid API
 - Per-article language versioning
 - Client-side language switching
 
@@ -179,7 +181,7 @@ This starts:
 - One article per family member
 - Rich text content
 - Version history with audit trail
-- Automatic translations
+- Manual translations
 - Editor tracking
 
 ### Security
@@ -207,7 +209,11 @@ NODE_ENV=development
 JWT_SECRET=your_secret_key_here
 JWT_EXPIRE=7d
 
-DEEPL_API_KEY=your_deepl_api_key
+UPLOAD_DIR=uploads/images
+
+# First admin, used by npm run seed
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=at_least_8_characters
 
 CORS_ORIGIN=http://localhost:5173
 ```
@@ -274,7 +280,7 @@ See [Backend README](./backend/README.md) for detailed schema documentation.
 - `PUT /api/family-members/:id` - Update member
 - `POST /api/articles` - Create article
 - `PUT /api/articles/:id` - Update article
-- `POST /api/articles/:id/translate` - Translate via DeepL
+- `PUT /api/articles/:id/translations/:language` - Write a translation (admin)
 
 See [API Documentation](./backend/API.md) for complete reference.
 
@@ -300,7 +306,6 @@ chmod +x deploy.sh
 NODE_ENV=production
 DB_PASSWORD=strong_password_here
 JWT_SECRET=long_random_secret_key
-DEEPL_API_KEY=your_deepl_key
 CORS_ORIGIN=https://your-domain.com
 ```
 
@@ -327,7 +332,7 @@ systemctl restart kurpejovica
 - Create/edit articles
 - Create/edit family members
 - Manage relationships
-- Use automatic translation
+- Add and edit member photos
 
 ### Admin
 - All editor permissions

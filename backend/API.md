@@ -16,7 +16,10 @@ Authorization: Bearer <token>
 ### Auth
 - `POST /auth/login` - Login user
 - `GET /auth/me` - Get current user
-- `POST /auth/register` - Register new user
+- `POST /auth/register` - Create user, with optional role (admin)
+- `GET /auth/users` - List users (admin)
+- `PUT /auth/users/:id/role` - Change role (admin)
+- `DELETE /auth/users/:id` - Deactivate user (admin)
 
 ### Family Members
 - `GET /family-members` - List all (filters: name, birth_year)
@@ -25,17 +28,18 @@ Authorization: Bearer <token>
 - `GET /family-members/:id/tree` - Get family tree
 - `POST /family-members` - Create (editor+)
 - `PUT /family-members/:id` - Update (editor+)
-- `POST /family-members/:id/relationships` - Create relationship (editor+)
+- `POST /family-members/:id/relationships` - Create relationship: `:id` is `relationship_type` of `related_member_id` (editor+)
 
 ### Articles
+- `GET /articles` - List all with member names
 - `GET /articles/languages` - Supported languages
-- `GET /articles/:id?lang=en` - Get article
+- `GET /articles/:memberId?lang=en` - Get a member's article; `is_fallback` is true if not translated
 - `GET /articles/:id/history` - Version history
 - `GET /articles/:id/translations` - Get translations
-- `POST /articles` - Create (editor+)
-- `PUT /articles/:id` - Update (editor+)
-- `POST /articles/:id/translate` - Translate via DeepL (editor+)
-- `GET /family-members/:id/articles` - Get all articles for member
+- `POST /articles` - Create (admin)
+- `PUT /articles/:id` - Update (admin)
+- `PUT /articles/:id/translations/:language` - Write a translation (admin)
+- `GET /articles/member/:memberId` - Get all articles for member
 
 ## Response Format
 

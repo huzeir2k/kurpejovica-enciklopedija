@@ -5,6 +5,7 @@
  */
 
 import { query } from '../database/db.js'
+import { inverseRelationship } from '../utils/relationships.js'
 
 /**
  * Create a new family member
@@ -41,24 +42,45 @@ export const getFamilyMemberById = async (id) => {
 
   const member = result.rows[0]
 
-  // Get all relationships for this member
-  const relationships = await query(
-    `SELECT 
-       fm.id, fm.name, fr.relationship_type
+  member.relationships = await getRelationshipsFor(id)
+  return member
+}
+
+/**
+ * Get everyone related to a member, described from that member's side
+ *
+ * A stored row reads "member_id is <relationship_type> of related_member_id".
+ * The returned relationship_type always says what the other person is to the
+ * given member, so rows stored in the opposite direction are inverted.
+ * @param {number} memberId - Member ID
+ * @returns {Promise<Array>} Related members with relationship_type
+ */
+const getRelationshipsFor = async (memberId) => {
+  const result = await query(
+    `SELECT DISTINCT
+       fm.id, fm.name, fm.birth_year, fm.death_year, fr.relationship_type,
+       (fr.member_id = $1) AS stored_from_member
      FROM family_relationships fr
-     JOIN family_members fm ON fr.related_member_id = fm.id
-     WHERE fr.member_id = $1
-     UNION
-     SELECT 
-       fm.id, fm.name, fr.relationship_type
-     FROM family_relationships fr
-     JOIN family_members fm ON fr.member_id = fm.id
-     WHERE fr.related_member_id = $1`,
-    [id]
+     JOIN family_members fm
+       ON fm.id = CASE WHEN fr.member_id = $1 THEN fr.related_member_id ELSE fr.member_id END
+     WHERE fr.member_id = $1 OR fr.related_member_id = $1
+     ORDER BY fm.name ASC`,
+    [memberId]
   )
 
-  member.relationships = relationships.rows
-  return member
+  // Older data may hold the same fact in both directions; keep one of each
+  const seen = new Set()
+  return result.rows
+    .map(({ stored_from_member, ...row }) => ({
+      ...row,
+      relationship_type: stored_from_member
+        ? inverseRelationship(row.relationship_type)
+        : row.relationship_type,
+    }))
+    .filter((row) => {
+      const key = `${row.id}:${inverseRelationship(row.relationship_type)}`
+      return !seen.has(key) && seen.add(key)
+    })
 }
 
 /**
@@ -142,19 +164,7 @@ export const updateFamilyMember = async (id, updates) => {
  * @returns {Promise<Object>} Family tree structure
  */
 export const getFamilyTree = async (memberId) => {
-  const result = await query(
-    `SELECT 
-       fm.id, fm.name, fm.birth_year, fm.death_year,
-       fr.relationship_type
-     FROM family_members fm
-     LEFT JOIN family_relationships fr ON (
-       (fr.member_id = $1 AND fr.related_member_id = fm.id) OR
-       (fr.related_member_id = $1 AND fr.member_id = fm.id)
-     )
-     WHERE fm.id != $1
-     ORDER BY fm.name ASC`,
-    [memberId]
-  )
+  const relationships = await getRelationshipsFor(memberId)
 
   const tree = {
     parents: [],
@@ -164,10 +174,8 @@ export const getFamilyTree = async (memberId) => {
     relatives: [],
   }
 
-  result.rows.forEach(row => {
-    const member = { id: row.id, name: row.name, birth_year: row.birth_year, death_year: row.death_year }
-    
-    switch (row.relationship_type) {
+  relationships.forEach(member => {
+    switch (member.relationship_type) {
       case 'parent':
         tree.parents.push(member)
         break
@@ -186,6 +194,22 @@ export const getFamilyTree = async (memberId) => {
   })
 
   return tree
+}
+
+/**
+ * Check whether a relationship is already recorded, in either direction
+ * @param {number} memberId - Member ID
+ * @param {number} relatedMemberId - Related member ID
+ * @param {string} relationshipType - What member is to related member
+ * @returns {Promise<boolean>} True if the same fact is already stored
+ */
+export const relationshipExists = async (memberId, relatedMemberId, relationshipType) => {
+  const existing = await getRelationshipsFor(relatedMemberId)
+  return existing.some(
+    (row) =>
+      row.id === Number(memberId) &&
+      inverseRelationship(row.relationship_type) === inverseRelationship(relationshipType)
+  )
 }
 
 /**

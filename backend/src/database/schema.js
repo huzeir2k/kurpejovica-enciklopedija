@@ -113,6 +113,25 @@ const initializeSchema = async () => {
       CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
     `)
 
+    // General articles table - for standalone articles not tied to family members
+    // Must exist before images, which references it
+    await query(`
+      CREATE TABLE IF NOT EXISTS general_articles (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        category VARCHAR(100),
+        content TEXT NOT NULL,
+        created_by INTEGER NOT NULL REFERENCES users(id),
+        updated_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_general_articles_title ON general_articles(title);
+      CREATE INDEX IF NOT EXISTS idx_general_articles_category ON general_articles(category);
+      CREATE INDEX IF NOT EXISTS idx_general_articles_created ON general_articles(created_at);
+    `)
+
     // Images table - store media files for articles
     await query(`
       CREATE TABLE IF NOT EXISTS images (
@@ -138,24 +157,6 @@ const initializeSchema = async () => {
       CREATE INDEX IF NOT EXISTS idx_images_member ON images(family_member_id);
       CREATE INDEX IF NOT EXISTS idx_images_article ON images(article_id);
       CREATE INDEX IF NOT EXISTS idx_images_filename ON images(filename);
-    `)
-
-    // General articles table - for standalone articles not tied to family members
-    await query(`
-      CREATE TABLE IF NOT EXISTS general_articles (
-        id SERIAL PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        category VARCHAR(100),
-        content TEXT NOT NULL,
-        created_by INTEGER NOT NULL REFERENCES users(id),
-        updated_by INTEGER REFERENCES users(id),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-      
-      CREATE INDEX IF NOT EXISTS idx_general_articles_title ON general_articles(title);
-      CREATE INDEX IF NOT EXISTS idx_general_articles_category ON general_articles(category);
-      CREATE INDEX IF NOT EXISTS idx_general_articles_created ON general_articles(created_at);
     `)
 
     console.log('✓ Database schema created successfully')

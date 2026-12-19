@@ -1,26 +1,35 @@
 /**
  * Database Seed Script
  * 
- * Populates the database with sample family member data for testing.
- * Run this script after migration:
- * npm run seed
+ * Creates the first administrator account.
+ * Run this script after migration, with the first admin's credentials set
+ * in the environment (or .env):
+ * ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=... npm run seed
  */
 
-import { query } from './db.js'
-import bcrypt from 'bcryptjs'
+import pool, { query } from './db.js'
+import { hashPassword } from '../utils/password.js'
 
 const seedDatabase = async () => {
-  try {
-    console.log('Seeding database with sample data...')
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8) {
+    throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 8 characters) before seeding')
+  }
 
-    // Create sample user (admin)
-    const hashedPassword = await bcrypt.hash('admin123', 10)
-    await query(
+  try {
+    console.log('Seeding database...')
+
+    const hashedPassword = await hashPassword(ADMIN_PASSWORD)
+    const result = await query(
       `INSERT INTO users (email, password_hash, name, role) 
        VALUES ($1, $2, $3, $4)
-       ON CONFLICT DO NOTHING`,
-      ['admin@family.local', hashedPassword, 'Administrator', 'admin']
+       ON CONFLICT DO NOTHING
+       RETURNING id`,
+      [ADMIN_EMAIL, hashedPassword, 'Administrator', 'admin']
     )
+    if (result.rows.length === 0) {
+      console.log(`A user with email ${ADMIN_EMAIL} already exists; left unchanged`)
+    }
 
     // Create sample family members
     // const members = [
@@ -52,9 +61,13 @@ const seedDatabase = async () => {
 
     console.log('✓ Database seeded successfully')
   } catch (error) {
-    console.error('Error seeding database:', error)
-    throw error
+    throw new Error(`Error seeding database: ${error.message}`)
   }
 }
 
 seedDatabase()
+  .catch((error) => {
+    console.error('Seeding failed:', error.message)
+    process.exitCode = 1
+  })
+  .finally(() => pool.end())

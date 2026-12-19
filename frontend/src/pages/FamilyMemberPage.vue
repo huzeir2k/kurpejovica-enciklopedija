@@ -54,6 +54,7 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { familyService } from '@/services/familyService'
 import { articleService } from '@/services/articleService'
+import api from '@/services/api'
 import { useLanguageStore } from '@/stores/language'
 import PageHeader from '@/components/PageHeader.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
@@ -304,9 +305,8 @@ onMounted(async () => {
 
     // Fetch images for gallery (limited to 10)
     try {
-      const imagesResponse = await fetch(`/api/images/member/${route.params.id}`)
-        .then(r => r.json())
-      images.value = imagesResponse.images || []
+      const imagesResponse = await api.get(`/images/member/${route.params.id}`)
+      images.value = imagesResponse.data.images || []
     } catch (err) {
       console.error('Failed to load images:', err)
       images.value = []
@@ -394,6 +394,11 @@ watch(() => languageStore.currentLanguage, () => {
           -->
           <section v-if="article" class="biography-section">
             <h2>Biography</h2>
+            <p v-if="article.is_fallback" class="fallback-note">
+              This biography has not been translated into
+              {{ languageStore.getLanguageName(languageStore.currentLanguage) }} yet.
+              Showing {{ languageStore.getLanguageName(article.language) }}.
+            </p>
             <!-- Display HTML content (article.content may contain formatting) -->
             <div class="article-content" v-html="article.content"></div>
           </section>
@@ -434,7 +439,7 @@ watch(() => languageStore.currentLanguage, () => {
                Encourages user to select different language or contact admin
           -->
           <div v-if="!article" class="no-article">
-            <p>No biography available in this language yet.</p>
+            <p>No biography available yet.</p>
           </div>
         </div>
 

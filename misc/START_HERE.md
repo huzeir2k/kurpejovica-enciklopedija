@@ -68,8 +68,8 @@ Open browser to: **http://localhost:5173**
 
 ### Step 5: Login
 ```
-Email: admin@family.local
-Password: admin123
+Email: <your ADMIN_EMAIL>
+Password: <your ADMIN_PASSWORD>
 ```
 
 🎉 **You're in!** The application is now running locally.
@@ -158,8 +158,8 @@ Your Project
 
 ### Test Account
 ```
-Email: admin@family.local
-Password: admin123
+Email: <your ADMIN_EMAIL>
+Password: <your ADMIN_PASSWORD>
 Role: admin (can do everything)
 ```
 
@@ -497,7 +497,7 @@ See detailed instructions in `README.md` deployment section.
 1. Start backend: `cd backend && npm run dev`
 2. Start frontend: `cd frontend && npm run dev`
 3. Visit `http://localhost:5173`
-4. Login with `admin@family.local / admin123`
+4. Login with `your ADMIN_EMAIL / ADMIN_PASSWORD`
 
 ### After That
 1. Explore the application

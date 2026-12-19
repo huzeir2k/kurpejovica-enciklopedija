@@ -2,8 +2,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import { useLanguage } from '@/composables/useLanguage'
-import familyService from '@/services/familyService'
+import { familyService } from '@/services/familyService'
+import api from '@/services/api'
 import PageHeader from '@/components/PageHeader.vue'
 import FormInput from '@/components/FormInput.vue'
 import FormTextarea from '@/components/FormTextarea.vue'
@@ -12,6 +12,7 @@ import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import ImageGallery from '@/components/ImageGallery.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
+import ImageEditor from '@/components/ImageEditor.vue'
 
 /**
  * COMPOSITION API USAGE
@@ -19,7 +20,6 @@ import ImageUploader from '@/components/ImageUploader.vue'
 
 const route = useRoute()
 const { canEdit } = useAuth()
-const { currentLanguage } = useLanguage()
 
 /**
  * REACTIVE STATE
@@ -128,6 +128,35 @@ function showAlert(type, message) {
 }
 
 /**
+ * Convert an API member (snake_case) to the shape used on this page
+ */
+function fromApi(member) {
+  return {
+    id: member.id,
+    name: member.name,
+    birthYear: member.birth_year,
+    deathYear: member.death_year,
+    birthPlace: member.birth_place,
+    occupation: member.occupation,
+    shortBio: member.short_bio,
+  }
+}
+
+/**
+ * Convert form values to the API shape; blank optional fields become null
+ */
+function toApi(form) {
+  return {
+    name: form.name.trim(),
+    birth_year: form.birthYear ? Number(form.birthYear) : null,
+    death_year: form.deathYear ? Number(form.deathYear) : null,
+    birth_place: form.birthPlace.trim() || null,
+    occupation: form.occupation.trim() || null,
+    short_bio: form.shortBio.trim() || null,
+  }
+}
+
+/**
  * Start editing member details
  * Populates editForm with current member data
  * Shows form inputs for editing
@@ -171,14 +200,15 @@ async function saveMember() {
   try {
     const updated = await familyService.updateFamilyMember(
       route.params.id,
-      editForm.value
+      toApi(editForm.value)
     )
-    familyMember.value = updated
+    familyMember.value = fromApi(updated)
     editing.value = false
     showAlert('success', 'Family member updated successfully!')
   } catch (error) {
     console.error('Error saving member:', error)
-    showAlert('error', 'Failed to save changes. Please try again.')
+    const { details, error: message } = error.response?.data || {}
+    showAlert('error', details?.join(', ') || message || 'Failed to save changes. Please try again.')
   }
 }
 
@@ -193,9 +223,8 @@ async function saveMember() {
  */
 async function refreshImages() {
   try {
-    const response = await fetch(`/api/images/member/${route.params.id}`)
-      .then(r => r.json())
-    images.value = response.images || []
+    const response = await api.get(`/images/member/${route.params.id}`)
+    images.value = response.data.images || []
   } catch (err) {
     console.error('Failed to refresh images:', err)
   }
@@ -222,11 +251,13 @@ async function handleImageUpload() {
  * 3. Show confirmation message
  * 
  * @async
- * @param {number} imageId - ID of image to delete
+ * @param {Object} image - Image to delete
  */
-async function handleImageDelete(imageId) {
+async function handleImageDelete(image) {
+  if (!confirm('Are you sure you want to delete this image?')) return
+
   try {
-    await fetch(`/api/images/${imageId}`, { method: 'DELETE' })
+    await api.delete(`/images/${image.id}`)
     showAlert('success', 'Image deleted successfully!')
     await refreshImages()
   } catch (error) {
@@ -235,17 +266,8 @@ async function handleImageDelete(imageId) {
   }
 }
 
-/**
- * Handle image edit
- * Called by ImageGallery component
- * Could open modal or navigate to ImageEditor
- * 
- * @param {number} imageId - ID of image to edit
- */
-function handleImageEdit(imageId) {
-  // TODO: Implement image editing modal
-  console.log('Edit image:', imageId)
-}
+/** Image open in the editor, or null */
+const editingImage = ref(null)
 
 /**
  * LIFECYCLE HOOKS
@@ -266,13 +288,13 @@ function handleImageEdit(imageId) {
  * @async
  */
 onMounted(async () => {
-  if (!canEdit) return
+  if (!canEdit.value) return
   
   loading.value = true
   try {
     // Fetch member details
     const member = await familyService.getFamilyMember(route.params.id)
-    familyMember.value = member
+    familyMember.value = fromApi(member)
 
     // Fetch member's images
     await refreshImages()
@@ -313,43 +335,55 @@ onMounted(async () => {
         <template v-if="editing">
           <form @submit.prevent="saveMember" class="edit-form">
             <FormInput
-              v-model="editForm.name"
+              id="name"
+              :value="editForm.name"
+              @update:value="editForm.name = $event"
               label="Full Name"
               type="text"
               required
             />
 
             <FormInput
-              v-model="editForm.birthYear"
+              id="birth_year"
+              :value="editForm.birthYear"
+              @update:value="editForm.birthYear = $event"
               label="Birth Year"
               type="number"
               placeholder="e.g., 1950"
             />
 
             <FormInput
-              v-model="editForm.deathYear"
+              id="death_year"
+              :value="editForm.deathYear"
+              @update:value="editForm.deathYear = $event"
               label="Death Year"
               type="number"
               placeholder="e.g., 2020"
             />
 
             <FormInput
-              v-model="editForm.birthPlace"
+              id="birth_place"
+              :value="editForm.birthPlace"
+              @update:value="editForm.birthPlace = $event"
               label="Birth Place"
               type="text"
             />
 
             <FormInput
-              v-model="editForm.occupation"
+              id="occupation"
+              :value="editForm.occupation"
+              @update:value="editForm.occupation = $event"
               label="Occupation"
               type="text"
             />
 
             <FormTextarea
-              v-model="editForm.shortBio"
+              id="short_bio"
+              :value="editForm.shortBio"
+              @update:value="editForm.shortBio = $event"
               label="Short Biography"
               placeholder="Brief summary of the family member..."
-              rows="4"
+              :rows="4"
             />
 
             <!-- FORM BUTTONS -->
@@ -408,7 +442,15 @@ onMounted(async () => {
           :images="images"
           :isAdmin="true"
           @delete="handleImageDelete"
-          @edit="handleImageEdit"
+          @edit="editingImage = $event"
+        />
+        <ImageEditor
+          v-if="editingImage"
+          :key="editingImage.id"
+          :image="editingImage"
+          @save="refreshImages"
+          @delete="refreshImages"
+          @close="editingImage = null"
         />
       </section>
 
@@ -419,7 +461,7 @@ onMounted(async () => {
           Upload photos of the family member. You can add up to 10 photos total.
         </p>
         <ImageUploader
-          :familyMemberId="route.params.id"
+          :familyMemberId="familyMember.id"
           :maxImages="10"
           @upload-success="handleImageUpload"
           @upload-error="(err) => showAlert('error', err)"

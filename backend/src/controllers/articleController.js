@@ -7,9 +7,20 @@
 
 import * as Article from '../models/Article.js'
 import * as FamilyMember from '../models/FamilyMember.js'
-import * as Image from '../models/Image.js'
-import { translateText, getSupportedLanguages } from '../services/translationService.js'
+import { getSupportedLanguages } from '../services/languageService.js'
 import { logAudit } from '../services/auditService.js'
+
+/**
+ * Get all biographies
+ * GET /articles
+ */
+export const getAllArticles = async (req, res, next) => {
+  try {
+    res.json(await Article.getAllArticles())
+  } catch (error) {
+    next(error)
+  }
+}
 
 /**
  * Get article by family member and language
@@ -141,13 +152,13 @@ export const getArticleHistory = async (req, res, next) => {
 }
 
 /**
- * Auto-translate article to target language
- * POST /articles/:id/translate
+ * Write or replace a translation by hand (Admin only)
+ * PUT /articles/:id/translations/:language
  */
-export const translateArticle = async (req, res, next) => {
+export const saveTranslation = async (req, res, next) => {
   try {
-    const { id } = req.params
-    const { targetLanguage } = req.body
+    const { id, language } = req.params
+    const { content } = req.body
     const user_id = req.user.id
 
     const article = await Article.getArticleById(id)
@@ -155,21 +166,23 @@ export const translateArticle = async (req, res, next) => {
       return res.status(404).json({ error: 'Article not found' })
     }
 
-    // Translate content
-    const translatedContent = await translateText(article.content, article.language, targetLanguage)
+    if (article.language === language) {
+      return res.status(400).json({ error: 'The article is already written in this language' })
+    }
 
-    // Create translation entry
-    const translation = await Article.addArticleTranslation(
-      id,
-      targetLanguage,
-      translatedContent,
-      true,
-      user_id
+    const existing = (await Article.getArticleTranslations(id)).find(t => t.language === language)
+    const translation = await Article.saveArticleTranslation(id, language, content, user_id)
+
+    await logAudit(
+      user_id,
+      'article_translations',
+      translation.id,
+      existing ? 'UPDATE' : 'CREATE',
+      existing ? { content: existing.content } : null,
+      { language, content }
     )
 
-    await logAudit(user_id, 'article_translations', translation.id, 'CREATE', null, translation)
-
-    res.status(201).json(translation)
+    res.json(translation)
   } catch (error) {
     next(error)
   }

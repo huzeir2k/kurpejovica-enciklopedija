@@ -53,6 +53,9 @@ onMounted(async () => {
             <RouterLink v-if="authStore.isAdmin" to="/admin/articles" class="nav-link editor-link">
               Manage Articles
             </RouterLink>
+            <RouterLink v-if="authStore.isAdmin" to="/admin/biographies" class="nav-link editor-link">
+              Biographies
+            </RouterLink>
             <RouterLink v-if="authStore.isAdmin" to="/admin" class="nav-link admin-link">
               Admin
             </RouterLink>
@@ -68,7 +71,8 @@ onMounted(async () => {
     </nav>
 
     <main class="main-content">
-      <RouterView />
+      <!-- Keyed by path so /member/1 -> /member/2 loads the new member -->
+      <RouterView :key="$route.path" />
     </main>
 
     <footer class="footer">

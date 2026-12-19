@@ -15,7 +15,7 @@ import axios from 'axios'
  * Defaults to http://localhost:3000/api for development
  * Should be set to backend URL in production via .env.production
  */
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
 /**
  * Create Axios instance with default configuration
@@ -62,15 +62,20 @@ api.interceptors.request.use((config) => {
  *   1. Remove stored token from localStorage
  *   2. Redirect user to login page
  *   3. This happens when token expires or is invalid
+ *   Exceptions: a failed login shows its own error, and a failed session check
+ *   just leaves the visitor logged out (the router guard protects private pages)
  * - On other errors: Pass error to caller for specific handling
  */
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url
+    if (error.response?.status === 401 && url !== '/auth/login') {
       // Token is invalid or expired - clear it and redirect
       localStorage.removeItem('authToken')
-      window.location.href = '/login'
+      if (url !== '/auth/me') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

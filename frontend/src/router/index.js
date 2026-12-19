@@ -297,6 +297,21 @@ const routes = [
     component: () => import('@/pages/AdminArticlePage.vue'),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
+
+  /**
+   * Manage Biographies
+   *
+   * Path: /admin/biographies
+   * Write family member biographies and their translations
+   *
+   * Access: Protected (Admin only)
+   */
+  {
+    path: '/admin/biographies',
+    name: 'AdminBiographies',
+    component: () => import('@/pages/ArticleEditorPage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
 ]
 
 /**
@@ -373,8 +388,13 @@ const router = createRouter({
  * // Guard checks authStore.isAuthenticated (true) + authStore.canEdit (true if editor)
  * // Calls next() - allows navigation
  */
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+
+  // After a page refresh the token exists but the user is not loaded yet
+  if (to.meta.requiresAuth) {
+    await authStore.fetchCurrentUser()
+  }
 
   // Check for authentication requirement
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {

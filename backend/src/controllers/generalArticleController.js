@@ -20,7 +20,7 @@ export const getAllArticles = async (req, res, next) => {
 
     if (category) options.category = category
     if (sortBy) options.sortBy = sortBy
-    if (order) options.order = order.toUpperCase()
+    if (order) options.order = String(order).toUpperCase()
 
     const articles = await GeneralArticle.getAllGeneralArticles(options)
     res.json({ articles })

@@ -62,11 +62,15 @@ sudo -u postgres psql -c "CREATE USER kurpejovica WITH PASSWORD 'change_me_in_pr
 echo "Running database migrations..."
 npm run migrate
 
-# (Optional) Seed sample data
-read -p "Do you want to seed sample data? (y/n) " -n 1 -r
+# (Optional) Create the first administrator
+read -p "Do you want to create the first admin account? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
-    npm run seed
+    read -r -p "Admin email: " ADMIN_EMAIL
+    read -r -s -p "Admin password (at least 8 characters): " ADMIN_PASSWORD
+    echo
+    export ADMIN_EMAIL ADMIN_PASSWORD
+    npm run seed || echo "⚠️  Admin account not created. Fix the problem above, then run: npm run seed"
 fi
 
 # Create systemd service for auto-start

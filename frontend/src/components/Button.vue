@@ -224,16 +224,15 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <!-- HTML Button Element -->
+  <!--
+    Classes combine btn + variant + size. Disabled if explicitly disabled OR loading.
+    The native event is passed on so parents can use modifiers such as @click.stop.
+  -->
   <button
-    <!-- Dynamic CSS classes: btn + variant + size -->
     :class="['btn', `btn-${variant}`, `btn-${size}`]"
-    <!-- Disabled if explicitly disabled OR loading -->
     :disabled="disabled || loading"
-    <!-- HTML button type: button, submit, reset -->
     :type="type"
-    <!-- Click event handler: emit 'click' event to parent -->
-    @click="emit('click')"
+    @click="emit('click', $event)"
   >
     <!-- Loading Spinner: Shows only when loading=true -->
     <!-- Spinner animation defined in Button.css -->

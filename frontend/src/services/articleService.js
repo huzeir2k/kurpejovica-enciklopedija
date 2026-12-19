@@ -128,31 +128,16 @@ export const articleService = {
   },
 
   /**
-   * Automatically translate article to target language using Google Translate
-   * 
-   * Requires authentication with "editor" or "admin" role
-   * Creates a new translated article in the target language
-   * Marked as "auto_translated" in the system
-   * 
+   * Write or replace a translation by hand (admin only)
+   *
    * @async
-   * @param {number} id - Article ID to translate
-   * @param {string} targetLanguage - Target language code
-   * @returns {Promise<Object>} Created translation object with:
-   *   - id: Translation ID
-   *   - article_id: Source article ID
-   *   - language: Target language code
-   *   - content: Translated content
-   *   - is_auto_translated: true (indicates automatic translation)
-   * 
-   * @example
-   * const translation = await articleService.translateArticle(1, 'fr')
-   * console.log(translation.language) // "fr"
-   * console.log(translation.is_auto_translated) // true
+   * @param {number} id - Article ID
+   * @param {string} language - Language code of the translation
+   * @param {string} content - Translated HTML content
+   * @returns {Promise<Object>} Saved translation
    */
-  async translateArticle(id, targetLanguage) {
-    const response = await api.post(`/articles/${id}/translate`, {
-      targetLanguage,
-    })
+  async saveTranslation(id, language, content) {
+    const response = await api.put(`/articles/${id}/translations/${language}`, { content })
     return response.data
   },
 

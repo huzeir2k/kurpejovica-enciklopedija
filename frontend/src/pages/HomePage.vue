@@ -37,7 +37,7 @@
 
 import { ref, onMounted } from 'vue'
 import { familyService } from '@/services/familyService'
-import { generalArticleService } from '@/services/generalArticleService'
+import generalArticleService from '@/services/generalArticleService'
 import PageHeader from '@/components/PageHeader.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import MemberCard from '@/components/MemberCard.vue'

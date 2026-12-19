@@ -297,3 +297,8 @@
     font-size: 0.95em;
   }
 }
+
+.fallback-note {
+  color: var(--text-muted);
+  font-style: italic;
+}

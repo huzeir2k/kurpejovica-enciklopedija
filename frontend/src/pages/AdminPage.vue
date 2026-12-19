@@ -42,7 +42,7 @@ async function loadUsers() {
     const response = await api.get('/auth/users')
     users.value = response.data.users || []
   } catch (err) {
-    error.value = err.response?.data?.message || 'Failed to load users'
+    error.value = err.response?.data?.error || 'Failed to load users'
   } finally {
     loading.value = false
   }
@@ -79,31 +79,32 @@ async function createUser() {
       success.value = ''
     }, 3000)
   } catch (err) {
-    error.value = err.response?.data?.message || 'Failed to create user'
+    error.value = err.response?.data?.error || 'Failed to create user'
   } finally {
     loading.value = false
   }
 }
 
 /**
- * Delete user
+ * Deactivate user
+ * The account is kept because articles and images refer to it
  */
-async function deleteUser(userId, userName) {
-  if (!confirm(`Are you sure you want to delete "${userName}"?`)) {
+async function deactivateUser(userId, userName) {
+  if (!confirm(`Are you sure you want to deactivate "${userName}"? They will no longer be able to log in.`)) {
     return
   }
 
   error.value = ''
   try {
     await api.delete(`/auth/users/${userId}`)
-    success.value = `User "${userName}" deleted successfully`
+    success.value = `User "${userName}" deactivated successfully`
     await loadUsers()
 
     setTimeout(() => {
       success.value = ''
     }, 3000)
   } catch (err) {
-    error.value = err.response?.data?.message || 'Failed to delete user'
+    error.value = err.response?.data?.error || 'Failed to deactivate user'
   }
 }
 
@@ -121,7 +122,7 @@ async function updateUserRole(userId, newRole) {
       success.value = ''
     }, 3000)
   } catch (err) {
-    error.value = err.response?.data?.message || 'Failed to update user role'
+    error.value = err.response?.data?.error || 'Failed to update user role'
   }
 }
 
@@ -237,6 +238,7 @@ onMounted(loadUsers)
           <div class="col-role">
             <select
               :value="user.role"
+              :disabled="user.id === authStore.user.id"
               @change="updateUserRole(user.id, $event.target.value)"
               class="role-select"
             >
@@ -252,12 +254,13 @@ onMounted(loadUsers)
           </div>
           <div class="col-actions">
             <Button
+              v-if="user.active && user.id !== authStore.user.id"
               variant="danger"
               size="small"
               :loading="loading"
-              @click="deleteUser(user.id, user.name)"
+              @click="deactivateUser(user.id, user.name)"
             >
-              Delete
+              Deactivate
             </Button>
           </div>
         </div>

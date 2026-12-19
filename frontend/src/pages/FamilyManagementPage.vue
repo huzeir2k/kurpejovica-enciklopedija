@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
 import PageHeader from '@/components/PageHeader.vue'
@@ -11,6 +12,7 @@ import FormTextarea from '@/components/FormTextarea.vue'
 import Button from '@/components/Button.vue'
 
 const authStore = useAuthStore()
+const router = useRouter()
 
 // State
 const familyMembers = ref([])
@@ -190,7 +192,7 @@ onMounted(loadFamilyMembers)
 </script>
 
 <template>
-  <div class="family-management-page" v-if="authStore.isEditor || authStore.isAdmin">
+  <div class="family-management-page" v-if="authStore.canEdit">
     <PageHeader
       title="Family Management"
       subtitle="Create and manage family members and relationships"
@@ -283,7 +285,7 @@ onMounted(loadFamilyMembers)
           label="Biography"
           :value="newMember.short_bio"
           placeholder="Brief description about this person..."
-          rows="4"
+          :rows="4"
           @update:value="newMember.short_bio = $event"
         />
 
@@ -330,6 +332,13 @@ onMounted(loadFamilyMembers)
           </div>
 
           <div class="member-actions">
+            <Button
+              variant="secondary"
+              size="small"
+              @click="router.push(`/member/${member.id}/edit`)"
+            >
+              Edit
+            </Button>
             <Button
               variant="danger"
               size="small"

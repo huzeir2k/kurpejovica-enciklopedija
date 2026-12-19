@@ -7,6 +7,11 @@
 
 import { query } from '../database/db.js'
 
+// Column names and sort directions cannot be bound as query parameters, so only
+// these known-safe values may ever reach the SQL string.
+const SORTABLE_COLUMNS = ['created_at', 'updated_at', 'title', 'category']
+const SORT_ORDERS = ['ASC', 'DESC']
+
 /**
  * Create a general article
  * @param {Object} articleData - Article data
@@ -31,7 +36,9 @@ export const createGeneralArticle = async (articleData) => {
  * @returns {Promise<Array>} All articles
  */
 export const getAllGeneralArticles = async (options = {}) => {
-  const { category, sortBy = 'created_at', order = 'DESC' } = options
+  const { category } = options
+  const sortBy = SORTABLE_COLUMNS.includes(options.sortBy) ? options.sortBy : 'created_at'
+  const order = SORT_ORDERS.includes(options.order) ? options.order : 'DESC'
 
   let query_str = `SELECT * FROM general_articles`
   const params = []

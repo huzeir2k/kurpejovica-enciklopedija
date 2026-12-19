@@ -28,6 +28,7 @@
 
 import { ref } from 'vue'
 import Button from '@/components/Button.vue'
+import { imageUrl } from '@/utils/imageUrl'
 
 const props = defineProps({
   /**
@@ -113,7 +114,7 @@ function prevImage() {
         <!-- Image with caption -->
         <div class="image-wrapper">
           <img
-            :src="image.url"
+            :src="imageUrl(image)"
             :alt="image.alt_text || 'Gallery image'"
             class="gallery-image"
             :style="{ maxWidth: image.display_width || '100%' }"
@@ -163,7 +164,7 @@ function prevImage() {
 
           <div class="modal-image-container">
             <img
-              :src="selectedImage.url"
+              :src="imageUrl(selectedImage)"
               :alt="selectedImage.alt_text || 'Gallery image'"
               class="modal-image"
             />

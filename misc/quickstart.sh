@@ -104,18 +104,16 @@ fi
 echo "📝 Running database migrations..."
 npm run migrate
 
-# Ask about seeding
+# Ask about creating the first administrator
 echo ""
-read -p "Would you like to seed sample data? (y/n) " -n 1 -r
+read -p "Would you like to create the first admin account? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
-    echo "📝 Seeding database..."
-    npm run seed
-    echo "✅ Sample data created"
-    echo ""
-    echo "📌 Test Login Credentials:"
-    echo "   Email: admin@family.local"
-    echo "   Password: admin123"
+    read -r -p "Admin email: " ADMIN_EMAIL
+    read -r -s -p "Admin password (at least 8 characters): " ADMIN_PASSWORD
+    echo
+    export ADMIN_EMAIL ADMIN_PASSWORD
+    npm run seed || echo "⚠️  Admin account not created. Fix the problem above, then run: npm run seed"
     echo ""
 fi
 

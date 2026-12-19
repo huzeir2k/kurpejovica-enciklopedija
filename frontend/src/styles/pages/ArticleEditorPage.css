@@ -573,3 +573,10 @@
     padding: 0.6rem 0.7rem;
   }
 }
+
+/* Stays in view while working in any section of the long editor */
+.editor-status {
+  position: sticky;
+  top: 1rem;
+  z-index: 10;
+}

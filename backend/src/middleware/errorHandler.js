@@ -36,6 +36,16 @@ export const errorHandler = (err, req, res, next) => {
     })
   }
 
+  // Malformed value in a query, e.g. a non-numeric ID in the URL
+  if (err.code === '22P02') {
+    return res.status(400).json({ error: 'Invalid identifier or value' })
+  }
+
+  // Upload errors, e.g. file too large
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ error: err.message })
+  }
+
   // Default error response
   const status = err.status || 500
   const message = err.message || 'Internal server error'

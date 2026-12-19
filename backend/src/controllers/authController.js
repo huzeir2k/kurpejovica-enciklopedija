@@ -7,6 +7,7 @@
 import * as User from '../models/User.js'
 import { generateToken } from '../utils/jwt.js'
 import { verifyPassword } from '../utils/password.js'
+import { logAudit } from '../services/auditService.js'
 
 /**
  * User login endpoint
@@ -90,10 +91,73 @@ export const register = async (req, res, next) => {
       role: role || 'viewer',
     })
 
+    await logAudit(req.user.id, 'users', newUser.id, 'INSERT', null, newUser)
+
     res.status(201).json({
       message: 'User registered successfully',
       user: newUser,
     })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * List all users (admin only)
+ * GET /auth/users
+ */
+export const getUsers = async (req, res, next) => {
+  try {
+    res.json({ users: await User.getAllUsers() })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Change a user's role (admin only)
+ * PUT /auth/users/:id/role
+ */
+export const updateRole = async (req, res, next) => {
+  try {
+    const user = await User.findUserById(req.params.id)
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+
+    // Admins cannot demote themselves, so at least one admin always remains
+    if (user.id === req.user.id) {
+      return res.status(400).json({ error: 'You cannot change your own role' })
+    }
+
+    const updated = await User.updateUserRole(user.id, req.body.role)
+    await logAudit(req.user.id, 'users', user.id, 'UPDATE', { role: user.role }, { role: updated.role })
+
+    res.json({ user: updated })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Deactivate a user (admin only)
+ * DELETE /auth/users/:id
+ */
+export const deactivateUser = async (req, res, next) => {
+  try {
+    const user = await User.findUserById(req.params.id)
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+
+    if (user.id === req.user.id) {
+      return res.status(400).json({ error: 'You cannot deactivate your own account' })
+    }
+
+    const updated = await User.deactivateUser(user.id)
+    await logAudit(req.user.id, 'users', user.id, 'UPDATE', { active: user.active }, { active: false })
+
+    res.json({ user: updated })
   } catch (error) {
     next(error)
   }

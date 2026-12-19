@@ -190,7 +190,7 @@ async function handleLogin() {
   } catch (err) {
     // Login failed - show error message to user
     // Try to use API error message, fallback to generic message
-    error.value = err.response?.data?.message || 'Login failed'
+    error.value = err.response?.data?.error || 'Login failed'
   } finally {
     // Always re-enable form, even if login failed
     loading.value = false

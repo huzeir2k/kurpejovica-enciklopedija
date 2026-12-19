@@ -168,6 +168,14 @@ export const createFamilyRelationship = async (req, res, next) => {
       return res.status(404).json({ error: 'One or both family members not found' })
     }
 
+    if (member.id === relatedMember.id) {
+      return res.status(400).json({ error: 'A person cannot be related to themselves' })
+    }
+
+    if (await FamilyMember.relationshipExists(id, related_member_id, relationship_type)) {
+      return res.status(409).json({ error: 'This relationship already exists' })
+    }
+
     const relationship = await FamilyMember.createFamilyRelationship(id, related_member_id, relationship_type)
 
     // Log audit

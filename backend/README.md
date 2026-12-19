@@ -232,21 +232,18 @@ Response (200):
 { updated article object }
 ```
 
-#### Translate Article (Editor+)
+#### Write or Replace a Translation (Admin)
 ```
-POST /api/articles/:id/translate
+PUT /api/articles/:id/translations/:language
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "targetLanguage": "en"
+  "content": "<p>Translated text</p>"
 }
 
-Response (201):
-{
-  "message": "Article translated successfully",
-  "translation": { translation object }
-}
+Response (200):
+{ saved translation object }
 ```
 
 ## User Roles
@@ -293,7 +290,7 @@ Response (201):
 - `article_id` (FK): Source article
 - `language`: Language code
 - `content`: Translated content
-- `is_auto_translated`: Whether translation was automatic (DeepL)
+- `is_auto_translated`: False for translations written by hand
 - `created_by` (FK): User who created translation
 
 ### Audit Logs Table
@@ -324,8 +321,9 @@ NODE_ENV=development
 JWT_SECRET=your_super_secret_key_here
 JWT_EXPIRE=7d
 
-# DeepL Translation API
-DEEPL_API_KEY=your_deepl_api_key
+# First administrator, used by npm run seed
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=at_least_8_characters
 
 # CORS Configuration
 CORS_ORIGIN=http://localhost:5173
@@ -336,7 +334,7 @@ CORS_ORIGIN=http://localhost:5173
 - `npm start`: Run production server
 - `npm run dev`: Run development server with auto-reload
 - `npm run migrate`: Initialize database schema
-- `npm run seed`: Populate database with sample data
+- `npm run seed`: Create the first admin from ADMIN_EMAIL and ADMIN_PASSWORD
 - `npm run lint`: Lint code with ESLint
 - `npm test`: Run test suite
 

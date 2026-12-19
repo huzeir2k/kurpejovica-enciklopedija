@@ -5,15 +5,20 @@
  * Required for protected routes.
  */
 
-import jwt from 'jsonwebtoken'
+import { verifyToken } from '../utils/jwt.js'
+import { findUserById } from '../models/User.js'
 
 /**
  * Middleware to verify JWT token
+ *
+ * The account is re-read from the database on every request, so a role change or
+ * deactivation applies immediately instead of when the token expires.
+ * Responds 401 for any authentication failure; 403 is reserved for missing roles.
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  * @param {Function} next - Express next middleware function
  */
-export const authenticateToken = (req, res, next) => {
+export const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers['authorization']
   const token = authHeader && authHeader.split(' ')[1] // Bearer TOKEN
 
@@ -21,12 +26,22 @@ export const authenticateToken = (req, res, next) => {
     return res.status(401).json({ error: 'Access token required' })
   }
 
+  let decoded
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
-    req.user = decoded
+    decoded = verifyToken(token)
+  } catch (error) {
+    return res.status(401).json({ error: 'Invalid or expired token' })
+  }
+
+  try {
+    const user = await findUserById(decoded.id)
+    if (!user || !user.active) {
+      return res.status(401).json({ error: 'Account not found or deactivated' })
+    }
+    req.user = user
     next()
   } catch (error) {
-    return res.status(403).json({ error: 'Invalid or expired token' })
+    next(error)
   }
 }
 

@@ -171,8 +171,8 @@ npm run dev
 
 **From seed script:**
 ```
-Email: admin@family.local
-Password: admin123
+Email: <your ADMIN_EMAIL>
+Password: <your ADMIN_PASSWORD>
 Role: admin
 ```
 
@@ -281,7 +281,7 @@ curl http://localhost:3000/api/family-members
 ```bash
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@family.local","password":"admin123"}'
+  -d '{"email":"<your ADMIN_EMAIL>","password":"<your ADMIN_PASSWORD>"}'
 ```
 
 ## 📚 Documentation Structure
