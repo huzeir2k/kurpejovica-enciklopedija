@@ -28,8 +28,8 @@
 - [x] POST /images/upload endpoint exists
 - [x] File size limit set to 10MB
 - [x] Supports family_member_id OR article_id
-- [x] GET /images/member/:memberId returns up to 10 images
-- [x] GET /images/article/:articleId returns up to 10 images
+- [x] GET /images/member/:memberId returns all images
+- [x] GET /images/article/:articleId returns all images
 - [x] PUT /images/:imageId supports metadata updates
 - [x] DELETE /images/:imageId endpoint exists
 - [x] All routes have comprehensive JSDoc

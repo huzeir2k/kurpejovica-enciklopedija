@@ -191,6 +191,48 @@ describe('relationships', () => {
     await relate(b, a, 'spouse').expect(409)
   })
 
+  test('can be removed from either side, and is audited', async () => {
+    const a = await newMember('Person A')
+    const b = await newMember('Person B')
+    for (const side of [a, b]) {
+      const { id } = (await relate(a, b, 'uncle').expect(201)).body
+      await as(editor, 'delete', `/api/family-members/${side.id}/relationships/${id}`).expect(200)
+      expect(await seenFrom(a)).toEqual({})
+      expect(await seenFrom(b)).toEqual({})
+    }
+    const { rows } = await query("SELECT user_id FROM audit_logs WHERE table_name = 'family_relationships' AND action = 'DELETE'")
+    expect(rows.map(r => r.user_id)).toEqual([editor.id, editor.id])
+  })
+
+  test('removing clears mirrored old rows but nothing else', async () => {
+    const a = await newMember('Person A')
+    const b = await newMember('Person B')
+    const c = await newMember('Person C')
+    await query(
+      `INSERT INTO family_relationships (member_id, related_member_id, relationship_type)
+       VALUES ($1, $2, 'uncle'), ($2, $1, 'nephew'), ($1, $2, 'uncle'), ($1, $2, 'cousin'), ($1, $3, 'uncle')`,
+      [a.id, b.id, c.id])
+    const { relationships } = (await request(app).get(`/api/family-members/${b.id}`)).body
+    const uncle = relationships.find(r => r.relationship_type === 'uncle')
+    await as(editor, 'delete', `/api/family-members/${b.id}/relationships/${uncle.relationship_id}`).expect(200)
+    expect(await seenFrom(b)).toEqual({ 'Person A': 'cousin' })
+    expect(await seenFrom(c)).toEqual({ 'Person A': 'uncle' })
+  })
+
+  test('removal needs an editor and a relationship of that member', async () => {
+    const a = await newMember('Person A')
+    const b = await newMember('Person B')
+    const stranger = await newMember('Stranger')
+    const { id } = (await relate(a, b, 'parent').expect(201)).body
+    const url = `/api/family-members/${a.id}/relationships/${id}`
+    await as(null, 'delete', url).expect(401)
+    await as(viewer, 'delete', url).expect(403)
+    await as(editor, 'delete', `/api/family-members/${stranger.id}/relationships/${id}`).expect(404)
+    await as(editor, 'delete', `/api/family-members/${a.id}/relationships/9999`).expect(404)
+    await as(editor, 'delete', `/api/family-members/${a.id}/relationships/abc`).expect(400)
+    expect(await seenFrom(a)).toEqual({ 'Person B': 'child' })
+  })
+
   test('old data stored in both directions shows once', async () => {
     const a = await newMember('Person A')
     const b = await newMember('Person B')
@@ -290,6 +332,60 @@ describe('images', () => {
     const res = await upload(editor, member, { filename: 'evil.html', contentType: 'image/png' }).expect(201)
     expect(res.body.image.filename).toMatch(/\.png$/)
     await as(editor, 'delete', `/api/images/${res.body.image.id}`).expect(200)
+  })
+
+  const filesOnDisk = () => fs.readdirSync(uploadDir).length
+  const fill = (column, ownerId, count) =>
+    query(
+      `INSERT INTO images (${column}, filename, file_path)
+       SELECT $1, 'old-' || n, 'missing/old-' || n FROM generate_series(1, $2::int) n`,
+      [ownerId, count])
+  const listed = async (kind, id) =>
+    (await request(app).get(`/api/images/${kind}/${id}`).expect(200)).body.images
+
+  test('the tenth photo is accepted, the eleventh refused, and deleting makes room', async () => {
+    const member = await newMember('Hamza')
+    await fill('family_member_id', member.id, 9)
+    const tenth = (await upload(editor, member).expect(201)).body.image
+    const before = filesOnDisk()
+    const refused = await upload(editor, member).expect(409)
+    expect(refused.body.error).toMatch(/already has 10 photos/)
+    expect(filesOnDisk()).toBe(before)
+    await as(editor, 'delete', `/api/images/${tenth.id}`).expect(200)
+    await upload(editor, member).expect(201)
+    await upload(editor, await newMember('Someone else')).expect(201)
+  })
+
+  test('the limit also covers general articles', async () => {
+    const { id } = (await as(admin, 'post', '/api/general-articles').send({ title: 'Village', content: 'x' }).expect(201)).body
+    const add = () => as(admin, 'post', '/api/images/upload').field('article_id', id)
+      .attach('file', png, { filename: 'a.png', contentType: 'image/png' })
+    await fill('article_id', id, 9)
+    await add().expect(201)
+    await add().expect(409)
+  })
+
+  test('simultaneous uploads cannot pass the limit', async () => {
+    const member = await newMember('Hamza')
+    await fill('family_member_id', member.id, 8)
+    const before = filesOnDisk()
+    const results = await Promise.all(Array.from({ length: 8 }, () => upload(editor, member)))
+    expect(results.map(r => r.status).sort()).toEqual([201, 201, 409, 409, 409, 409, 409, 409])
+    expect(await listed('member', member.id)).toHaveLength(10)
+    expect(filesOnDisk()).toBe(before + 2)
+  })
+
+  test('photos already over the limit stay visible', async () => {
+    const member = await newMember('Hamza')
+    await fill('family_member_id', member.id, 13)
+    expect(await listed('member', member.id)).toHaveLength(13)
+  })
+
+  test('uploading to someone who does not exist leaves no file', async () => {
+    const before = filesOnDisk()
+    await upload(editor, { id: 9999 }).expect(404)
+    await upload(editor, { id: 'abc' }).expect(400)
+    expect(filesOnDisk()).toBe(before)
   })
 
   test('viewers, other file types and oversized files are refused', async () => {

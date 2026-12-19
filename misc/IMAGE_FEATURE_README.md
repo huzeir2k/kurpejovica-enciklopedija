@@ -118,7 +118,7 @@ A complete image upload, gallery, and management system has been implemented for
 ### File Constraints
 - **Max Size**: 10MB per image
 - **Allowed Formats**: JPEG, PNG, WebP, GIF
-- **Max Per Gallery**: 10 images
+- **Max Per Gallery**: 10 images (further uploads get a 409 error)
 - **Min Width**: 150px (responsive)
 - **Max Width**: Full width or fixed sizes
 
@@ -137,10 +137,10 @@ POST /api/images/upload
   Upload image with metadata
 
 GET /api/images/member/:id
-  Get member's images (max 10)
+  Get all of a member's images
 
 GET /api/images/article/:id
-  Get article's images (max 10)
+  Get all of an article's images
 
 PUT /api/images/:id
   Update image metadata

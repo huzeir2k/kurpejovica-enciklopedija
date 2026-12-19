@@ -14,7 +14,8 @@
  * Props:
  * - familyMemberId: Optional family member ID
  * - articleId: Optional article ID
- * - maxImages: Max number of images (default 10)
+ * - currentCount: How many images there already are
+ * - maxImages: Max number of images (default 10, the limit the backend enforces)
  * 
  * Emits:
  * - upload-success: Image successfully uploaded
@@ -28,7 +29,7 @@
  * />
  */
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import FormInput from '@/components/FormInput.vue'
 import FormTextarea from '@/components/FormTextarea.vue'
 import FormSelect from '@/components/FormSelect.vue'
@@ -45,6 +46,10 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  currentCount: {
+    type: Number,
+    default: 0,
+  },
   maxImages: {
     type: Number,
     default: 10,
@@ -52,6 +57,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['upload-success', 'upload-error'])
+
+const isFull = computed(() => props.currentCount >= props.maxImages)
 
 /**
  * REACTIVE STATE
@@ -233,8 +240,14 @@ async function uploadImage() {
 
 <template>
   <div class="image-uploader">
+    <p class="image-count">{{ currentCount }} of {{ maxImages }} photos</p>
+
+    <p v-if="isFull" class="limit-reached">
+      The limit has been reached. Delete a photo to add another.
+    </p>
+
     <!-- Show preview if image selected -->
-    <div v-if="preview" class="uploader-content">
+    <div v-else-if="preview" class="uploader-content">
       <!-- Preview section -->
       <div class="preview-section">
         <h3>Image Preview</h3>
@@ -371,6 +384,12 @@ async function uploadImage() {
 </template>
 
 <style scoped>
+.image-count,
+.limit-reached {
+  margin: 0 0 1rem;
+  color: #666;
+}
+
 .image-uploader {
   width: 100%;
   padding: 1.5rem;

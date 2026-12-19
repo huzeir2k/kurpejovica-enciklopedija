@@ -1,0 +1,83 @@
+# Runs the whole app locally: database, API and site.
+# Local development only; see deploy.sh for a server.
+#
+#   cp .env.example .env      (then fill it in)
+#   docker compose up -d --build
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: kurpejovica_postgres
+    # Not published, so it cannot clash with a PostgreSQL on this machine.
+    # For a prompt: docker compose exec postgres psql -U postgres kurpejovica_db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-kurpejovica_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and set DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-kurpejovica_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: kurpejovica_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-kurpejovica_db}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and set DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env and set JWT_SECRET}
+      CORS_ORIGIN: http://localhost:5173
+      UPLOAD_DIR: uploads/images
+    # Migrating is safe to repeat, so it runs on every start
+    command: sh -c "node src/database/migrate.js && exec node src/server.js"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./backend/src:/app/src:ro
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    image: node:20-alpine
+    container_name: kurpejovica_frontend
+    working_dir: /app
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # Used by the browser, so it must be reachable from outside Docker
+      VITE_API_URL: http://localhost:3000/api
+    command: sh -c "npm ci && npm run dev -- --host"
+    ports:
+      - "127.0.0.1:5173:5173"
+    # Mounted piece by piece and read-only, so the container never leaves
+    # root-owned files (such as node_modules) in the project
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - ./frontend/index.html:/app/index.html:ro
+      - ./frontend/vite.config.js:/app/vite.config.js:ro
+      - ./frontend/package.json:/app/package.json:ro
+      - ./frontend/package-lock.json:/app/package-lock.json:ro
+      - frontend_modules:/app/node_modules
+
+volumes:
+  postgres_data:
+  uploads:
+  frontend_modules:

@@ -28,6 +28,7 @@ Authorization: Bearer <token>
 - `GET /family-members/:id/tree` - Get family tree
 - `POST /family-members` - Create (editor+)
 - `PUT /family-members/:id` - Update (editor+)
+- `DELETE /family-members/:id/relationships/:relationshipId` - Remove relationship, from either person's side (editor+)
 - `POST /family-members/:id/relationships` - Create relationship: `:id` is `relationship_type` of `related_member_id` (editor+)
 
 ### Articles

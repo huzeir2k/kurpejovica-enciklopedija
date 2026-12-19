@@ -3,7 +3,7 @@
  * 
  * Handle file uploads and image management for family members and articles.
  * Supports image metadata (captions, alt text, display sizing).
- * Limits gallery to 10 images per content box.
+ * Each family member or article can have up to Image.MAX_IMAGES photos.
  */
 
 import express from 'express'
@@ -67,6 +67,7 @@ const upload = multer({
  * - display_width: (optional) CSS width (default: 100%)
  * 
  * Note: Either family_member_id or article_id required
+ * Responds 409 when that member or article already has the maximum number of photos
  */
 router.post('/upload', authenticateToken, requireEditor, upload.single('file'), async (req, res, next) => {
   try {
@@ -89,9 +90,15 @@ router.post('/upload', authenticateToken, requireEditor, upload.single('file'), 
       return res.status(400).json({ error: 'Either family_member_id or article_id is required' })
     }
 
+    const ownerIds = [family_member_id, article_id].filter(Boolean).map(Number)
+    if (!ownerIds.every(id => Number.isInteger(id) && id > 0)) {
+      fs.unlinkSync(req.file.path)
+      return res.status(400).json({ error: 'family_member_id and article_id must be valid IDs' })
+    }
+
     const imageData = {
-      family_member_id: family_member_id ? parseInt(family_member_id) : null,
-      article_id: article_id ? parseInt(article_id) : null,
+      family_member_id: family_member_id ? Number(family_member_id) : null,
+      article_id: article_id ? Number(article_id) : null,
       filename: req.file.filename,
       file_path: req.file.path,
       file_size: req.file.size,
@@ -125,7 +132,7 @@ router.post('/upload', authenticateToken, requireEditor, upload.single('file'), 
  * Get images for a family member
  * GET /images/member/:memberId
  * 
- * Returns all images for a family member (limited to 10 for gallery display)
+ * Returns all images for a family member
  */
 router.get('/member/:memberId', async (req, res, next) => {
   try {
@@ -136,7 +143,7 @@ router.get('/member/:memberId', async (req, res, next) => {
     res.json({
       family_member_id: parseInt(memberId),
       count: images.length,
-      images: images.slice(0, 10).map(img => ({
+      images: images.map(img => ({
         ...img,
         url: `/images/${img.filename}`,
       })),
@@ -150,7 +157,7 @@ router.get('/member/:memberId', async (req, res, next) => {
  * Get images for an article
  * GET /images/article/:articleId
  * 
- * Returns all images for an article (limited to 10 for gallery display)
+ * Returns all images for an article
  */
 router.get('/article/:articleId', async (req, res, next) => {
   try {

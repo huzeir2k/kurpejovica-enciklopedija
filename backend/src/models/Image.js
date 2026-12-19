@@ -5,10 +5,45 @@
  * Supports images for both family members and articles with sizing, captions, and galleries.
  */
 
-import { query } from '../database/db.js'
+import { query, getClient } from '../database/db.js'
+
+/** Most photos a family member or an article can have */
+export const MAX_IMAGES = 10
+
+/**
+ * Check that a photo can be added to a family member or article
+ *
+ * Locks the owner's row until the transaction ends, so simultaneous uploads are
+ * counted one after another.
+ * @param {Object} client - Database client inside a transaction
+ * @param {string} ownerTable - family_members or general_articles
+ * @param {string} column - Matching column in images
+ * @param {number} ownerId - Owner ID
+ * @throws {Error} 404 if the owner does not exist, 409 if it is full
+ */
+const assertRoomForImage = async (client, ownerTable, column, ownerId) => {
+  const label = ownerTable === 'family_members' ? 'family member' : 'article'
+
+  const owner = await client.query(`SELECT id FROM ${ownerTable} WHERE id = $1 FOR UPDATE`, [ownerId])
+  if (owner.rows.length === 0) {
+    throw Object.assign(new Error(`The ${label} was not found`), { status: 404 })
+  }
+
+  const { rows } = await client.query(
+    `SELECT COUNT(*)::int AS count FROM images WHERE ${column} = $1`,
+    [ownerId]
+  )
+  if (rows[0].count >= MAX_IMAGES) {
+    throw Object.assign(
+      new Error(`This ${label} already has ${MAX_IMAGES} photos. Delete one first.`),
+      { status: 409 }
+    )
+  }
+}
 
 /**
  * Upload/create an image record
+ * Fails when the family member or article already has MAX_IMAGES photos
  * @param {Object} imageData - Image data including width, height, caption, alt text
  * @returns {Promise<Object>} Created image record
  */
@@ -30,32 +65,49 @@ export const createImage = async (imageData) => {
     is_primary 
   } = imageData
 
-  const result = await query(
-    `INSERT INTO images (
-      family_member_id, article_id, filename, file_path, file_size, 
-      mime_type, uploaded_by, description, caption, width, height, 
-      display_width, alt_text, is_primary
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-     RETURNING *`,
-    [
-      family_member_id || null, 
-      article_id || null,
-      filename, 
-      file_path, 
-      file_size, 
-      mime_type, 
-      uploaded_by, 
-      description || null, 
-      caption || null,
-      width || null,
-      height || null,
-      display_width || '100%',
-      alt_text || null,
-      is_primary || false
-    ]
-  )
+  const client = await getClient()
+  try {
+    await client.query('BEGIN')
+    if (family_member_id) {
+      await assertRoomForImage(client, 'family_members', 'family_member_id', family_member_id)
+    }
+    if (article_id) {
+      await assertRoomForImage(client, 'general_articles', 'article_id', article_id)
+    }
 
-  return result.rows[0]
+    const result = await client.query(
+      `INSERT INTO images (
+        family_member_id, article_id, filename, file_path, file_size, 
+        mime_type, uploaded_by, description, caption, width, height, 
+        display_width, alt_text, is_primary
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       RETURNING *`,
+      [
+        family_member_id || null, 
+        article_id || null,
+        filename, 
+        file_path, 
+        file_size, 
+        mime_type, 
+        uploaded_by, 
+        description || null, 
+        caption || null,
+        width || null,
+        height || null,
+        display_width || '100%',
+        alt_text || null,
+        is_primary || false
+      ]
+    )
+    await client.query('COMMIT')
+
+    return result.rows[0]
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
 }
 
 /**
@@ -93,7 +145,7 @@ export const getImagesByMember = async (familyMemberId) => {
  */
 export const getImagesByArticle = async (articleId) => {
   const result = await query(
-    `SELECT * FROM images WHERE article_id = $1 ORDER BY created_at DESC LIMIT 10`,
+    `SELECT * FROM images WHERE article_id = $1 ORDER BY created_at DESC`,
     [articleId]
   )
 

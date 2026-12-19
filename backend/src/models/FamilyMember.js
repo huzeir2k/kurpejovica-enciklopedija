@@ -57,14 +57,15 @@ export const getFamilyMemberById = async (id) => {
  */
 const getRelationshipsFor = async (memberId) => {
   const result = await query(
-    `SELECT DISTINCT
-       fm.id, fm.name, fm.birth_year, fm.death_year, fr.relationship_type,
+    `SELECT
+       fm.id, fm.name, fm.birth_year, fm.death_year,
+       fr.id AS relationship_id, fr.relationship_type,
        (fr.member_id = $1) AS stored_from_member
      FROM family_relationships fr
      JOIN family_members fm
        ON fm.id = CASE WHEN fr.member_id = $1 THEN fr.related_member_id ELSE fr.member_id END
      WHERE fr.member_id = $1 OR fr.related_member_id = $1
-     ORDER BY fm.name ASC`,
+     ORDER BY fm.name ASC, fr.id ASC`,
     [memberId]
   )
 
@@ -227,6 +228,48 @@ export const createFamilyRelationship = async (memberId, relatedMemberId, relati
     [memberId, relatedMemberId, relationshipType]
   )
   return result.rows[0]
+}
+
+/**
+ * Delete a relationship
+ *
+ * Older data may state the same fact in several rows ("A parent of B" and
+ * "B child of A"). All of them go, or the relationship would seem to come back.
+ * @param {number} memberId - One of the two people
+ * @param {number} relationshipId - Relationship ID
+ * @returns {Promise<Array>} Deleted rows; empty if the member has no such relationship
+ */
+export const deleteFamilyRelationship = async (memberId, relationshipId) => {
+  const found = await query(
+    `SELECT * FROM family_relationships
+     WHERE id = $1 AND (member_id = $2 OR related_member_id = $2)`,
+    [relationshipId, memberId]
+  )
+  const target = found.rows[0]
+  if (!target) {
+    return []
+  }
+
+  const pair = await query(
+    `SELECT * FROM family_relationships
+     WHERE (member_id = $1 AND related_member_id = $2)
+        OR (member_id = $2 AND related_member_id = $1)`,
+    [target.member_id, target.related_member_id]
+  )
+
+  // Describe every row from the target's side so equivalent ones compare equal
+  const fact = (row) => inverseRelationship(
+    row.member_id === target.member_id
+      ? inverseRelationship(row.relationship_type)
+      : row.relationship_type
+  )
+  const ids = pair.rows.filter(row => fact(row) === fact(target)).map(row => row.id)
+
+  const deleted = await query(
+    `DELETE FROM family_relationships WHERE id = ANY($1) RETURNING *`,
+    [ids]
+  )
+  return deleted.rows
 }
 
 /**

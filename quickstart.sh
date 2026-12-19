@@ -5,6 +5,9 @@
 
 set -e
 
+# Work from the project folder, wherever this is started from
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
 echo "╔════════════════════════════════════════════════════════════╗"
 echo "║                                                            ║"
 echo "║   Kurpejovica Enciklopedija - Quick Start Setup           ║"
@@ -16,7 +19,7 @@ echo ""
 echo "Checking prerequisites..."
 
 if ! command -v node &> /dev/null; then
-    echo "❌ Node.js is not installed. Please install Node.js 18+"
+    echo "❌ Node.js is not installed. Please install Node.js 20.19+ or 22.12+"
     exit 1
 fi
 
@@ -39,10 +42,11 @@ cd frontend
 echo "📦 Installing frontend dependencies..."
 npm install
 
-if [ ! -f ".env" ]; then
-    echo "✅ Frontend environment file exists"
-else
+if [ -f ".env" ]; then
     echo "ℹ️  Frontend .env already configured"
+else
+    echo "VITE_API_URL=http://localhost:3000/api" > .env
+    echo "✅ Created frontend .env file"
 fi
 
 echo "✅ Frontend setup complete!"
@@ -61,7 +65,7 @@ npm install
 # Setup environment file
 if [ ! -f ".env" ]; then
     echo "📝 Creating backend environment file..."
-    cat > .env << 'EOF'
+    cat > .env << EOF
 # Database Configuration
 DB_HOST=localhost
 DB_PORT=5432
@@ -74,11 +78,8 @@ PORT=3000
 NODE_ENV=development
 
 # JWT Configuration
-JWT_SECRET=dev-secret-key-change-in-production
+JWT_SECRET=$(node -p "require('crypto').randomBytes(32).toString('hex')")
 JWT_EXPIRE=7d
-
-# DeepL API (optional, set later)
-DEEPL_API_KEY=
 
 # CORS Configuration
 CORS_ORIGIN=http://localhost:5173
@@ -92,12 +93,23 @@ fi
 echo ""
 echo "🗄️  Setting up database..."
 
-# Try to connect to postgres and create database
-if psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'kurpejovica_db'" | grep -q 1; then
-    echo "ℹ️  Database 'kurpejovica_db' already exists"
+# Use the same connection settings as the backend
+setting() { node -p "require('dotenv').config(); process.env.$1 || ''"; }
+DB_NAME="$(setting DB_NAME)"
+export PGHOST="$(setting DB_HOST)" PGPORT="$(setting DB_PORT)" PGUSER="$(setting DB_USER)" PGPASSWORD="$(setting DB_PASSWORD)"
+
+if ! psql -w -d postgres -c "SELECT 1" > /dev/null; then
+    echo "❌ Could not connect to PostgreSQL as '$PGUSER' on $PGHOST:$PGPORT."
+    echo "   Check that it is running, set DB_USER and DB_PASSWORD in backend/.env,"
+    echo "   then run this script again."
+    exit 1
+fi
+
+if psql -w -d postgres -tA -c "SELECT datname FROM pg_database" | grep -qxF "$DB_NAME"; then
+    echo "ℹ️  Database '$DB_NAME' already exists"
 else
     echo "📝 Creating database..."
-    psql -U postgres -c "CREATE DATABASE kurpejovica_db;" || true
+    createdb -w "$DB_NAME"
 fi
 
 # Run migrations
@@ -141,13 +153,11 @@ echo "📖 Documentation:"
 echo "  - Main: README.md"
 echo "  - Backend: backend/README.md"
 echo "  - API: backend/API.md"
-echo "  - Extension Guide: BACKEND_EXTENSION_GUIDE.md"
-echo "  - Setup Summary: SETUP_SUMMARY.md"
 echo ""
 echo "🚀 Next Steps:"
 echo "  1. Start both servers (see above)"
 echo "  2. Visit http://localhost:5173"
-echo "  3. Login with test credentials"
+echo "  3. Log in with the admin account you created"
 echo "  4. Explore the application"
 echo ""
 echo "Happy developing! 🎉"

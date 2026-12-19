@@ -188,6 +188,29 @@ export const createFamilyRelationship = async (req, res, next) => {
 }
 
 /**
+ * Delete family relationship (editor+ only)
+ * DELETE /family-members/:id/relationships/:relationshipId
+ */
+export const deleteFamilyRelationship = async (req, res, next) => {
+  try {
+    const { id, relationshipId } = req.params
+
+    const deleted = await FamilyMember.deleteFamilyRelationship(id, relationshipId)
+    if (deleted.length === 0) {
+      return res.status(404).json({ error: 'Relationship not found' })
+    }
+
+    for (const row of deleted) {
+      await logAudit(req.user.id, 'family_relationships', row.id, 'DELETE', row, null)
+    }
+
+    res.json({ message: 'Relationship deleted successfully' })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
  * Delete family member (editor+ only)
  * DELETE /family-members/:id
  */

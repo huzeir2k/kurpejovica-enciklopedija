@@ -68,26 +68,32 @@ kurpejovica-enciklopedija/
 │   │   ├── validators/           # Request validation schemas
 │   │   ├── utils/                # Utility functions (JWT, passwords)
 │   │   ├── database/             # Database configuration and migrations
-│   │   └── server.js             # Express app entry point
+│   │   ├── app.js                # Express app: middleware and routes
+│   │   └── server.js             # Entry point: starts the app
+│   ├── tests/                    # API tests
 │   ├── Dockerfile                # Docker image definition
 │   ├── package.json
 │   ├── README.md                 # Backend documentation
 │   └── API.md                    # API endpoint reference
 │
-├── docker-compose.yml            # Multi-container orchestration
-├── deploy.sh                      # DigitalOcean deployment script
-├── BACKEND_EXTENSION_GUIDE.md    # How to extend the backend
+├── misc/                          # Notes on the image feature
+├── docker-compose.yml             # Runs everything locally in containers
+├── quickstart.sh                  # Local setup without Docker
+├── deploy.sh                      # API setup on an Ubuntu server
+├── .env.example                   # Settings for docker-compose.yml
 └── README.md                      # This file
 ```
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20.19+ or 22.12+
 - PostgreSQL 12+
 - Docker & Docker Compose (optional, for containerized setup)
 
 ### Local Development
+
+`./quickstart.sh` does steps 1 and 2 for you, or run them yourself:
 
 #### 1. Frontend Setup
 ```bash
@@ -104,9 +110,10 @@ npm install
 
 # Configure environment
 cp .env.example .env
-# Edit .env with your database credentials and API keys
+# Edit .env with your database credentials and a JWT_SECRET
 
-# Initialize database
+# Create the database, then its tables
+createdb kurpejovica_db
 npm run migrate
 
 # Create the first admin (set ADMIN_EMAIL and ADMIN_PASSWORD in .env first)
@@ -127,34 +134,37 @@ Backend will run at `http://localhost:3000`
 
 ### Docker Compose Setup
 
-For easy multi-container setup:
+Runs the database, API and site in containers, for local use:
 
 ```bash
-# Build and start all services
-docker-compose up -d
+# Settings: fill in DB_PASSWORD and JWT_SECRET
+cp .env.example .env
+
+# Build and start everything (also creates the tables)
+docker compose up -d --build
+
+# Create the first admin
+docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD=your_password \
+  backend node src/database/seed.js
 
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
-# Stop services
-docker-compose down
+# Stop (data and photos are kept; add -v to erase them)
+docker compose down
 ```
 
-This starts:
-- PostgreSQL database on port 5432
-- Backend API on port 3000
-- Frontend on port 5173
+The site is at http://localhost:5173 and the API at http://localhost:3000. The database
+is only reachable from inside Docker.
 
 ## 📚 Documentation
 
 ### Frontend
 - **[Frontend README](./frontend/README.md)** - Frontend setup and architecture
-- **[Frontend Development Guide](./frontend/docs/)** - Component development
 
 ### Backend
 - **[Backend README](./backend/README.md)** - Backend setup and architecture
 - **[API Documentation](./backend/API.md)** - Complete API endpoint reference
-- **[Backend Extension Guide](./BACKEND_EXTENSION_GUIDE.md)** - How to add features safely
 
 ## 🔑 Key Features
 
@@ -235,6 +245,30 @@ VITE_API_URL=http://localhost:3000/api
 
 See [Backend README](./backend/README.md) for detailed schema documentation.
 
+## ✍️ Writing Biographies
+
+Admins write biographies under **Biographies** in the menu, as HTML with a live preview.
+Toolbar buttons insert these building blocks:
+
+```html
+<!-- Infobox -->
+<div class="wiki-infobox">
+  <div class="infobox-title">Hamza Kurpejović</div>
+  <table class="infobox-table">
+    <tr><td class="label">Born:</td><td>1950, Rožaje</td></tr>
+  </table>
+</div>
+
+<!-- Section -->
+<section class="wiki-section">
+  <h2>Early Life</h2>
+  <p>Content...</p>
+</section>
+```
+
+To translate one, open it, pick a language under **Translations** and save your text.
+Readers see the original, with a note, until a translation exists.
+
 ## 🛠️ Development Workflow
 
 ### Adding Features
@@ -244,8 +278,8 @@ See [Backend README](./backend/README.md) for detailed schema documentation.
    - Create/update model in `src/models/`
    - Add validation schema in `src/validators/`
    - Create routes in `src/routes/`
-   - Register routes in `src/server.js`
-   - See [Backend Extension Guide](./BACKEND_EXTENSION_GUIDE.md) for details
+   - Register routes in `src/app.js`
+   - Add tests in `tests/`
 
 2. **Frontend Feature**:
    - Create Vue component in `src/components/`
@@ -278,9 +312,14 @@ See [Backend README](./backend/README.md) for detailed schema documentation.
 ### Editor+ Endpoints
 - `POST /api/family-members` - Create member
 - `PUT /api/family-members/:id` - Update member
-- `POST /api/articles` - Create article
-- `PUT /api/articles/:id` - Update article
-- `PUT /api/articles/:id/translations/:language` - Write a translation (admin)
+- `POST /api/family-members/:id/relationships` - Add a relationship
+- `DELETE /api/family-members/:id/relationships/:relationshipId` - Remove a relationship
+- `POST /api/images/upload` - Add a photo (up to 10 per member or article)
+
+### Admin Endpoints
+- `POST /api/articles` - Create biography
+- `PUT /api/articles/:id` - Update biography
+- `PUT /api/articles/:id/translations/:language` - Write a translation
 
 See [API Documentation](./backend/API.md) for complete reference.
 
@@ -288,11 +327,13 @@ See [API Documentation](./backend/API.md) for complete reference.
 
 ### DigitalOcean Deployment
 
-1. **Automated Setup**:
+1. **Automated Setup** of the API and database, on a fresh Ubuntu 22.04 server:
 ```bash
-chmod +x deploy.sh
 ./deploy.sh
 ```
+It generates the database password and JWT secret in `backend/.env`. The website itself
+is hosted separately: set `VITE_API_URL` in `frontend/.env.production`, run
+`npm run build` in `frontend/`, and serve `frontend/dist`.
 
 2. **Manual Setup**:
    - Create Ubuntu 22.04 Droplet
@@ -329,16 +370,14 @@ systemctl restart kurpejovica
 - View family tree
 
 ### Editor
-- Create/edit articles
 - Create/edit family members
-- Manage relationships
+- Add and remove relationships
 - Add and edit member photos
 
 ### Admin
 - All editor permissions
+- Write articles, biographies and translations
 - Manage user accounts and roles
-- View audit logs
-- System administration
 
 ## 🔐 Security Notes
 
@@ -363,10 +402,21 @@ When contributing:
 ## 📞 Support
 
 ### For Questions About:
-- **Backend**: See [Backend README](./backend/README.md) and [Extension Guide](./BACKEND_EXTENSION_GUIDE.md)
-- **Frontend**: See frontend documentation
+- **Backend**: See [Backend README](./backend/README.md)
+- **Frontend**: See [Frontend README](./frontend/README.md)
 - **API**: See [API.md](./backend/API.md)
 - **Database**: See Backend README schema section
+
+### Troubleshooting
+
+| Problem | Check |
+|---------|-------|
+| Cannot connect to PostgreSQL | It is running (`sudo systemctl status postgresql`) and the `DB_*` values in `backend/.env` are right |
+| "relation does not exist" | Run `npm run migrate` in `backend/` |
+| Cannot log in | An admin exists: set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `npm run seed` in `backend/` |
+| Site cannot reach the API | http://localhost:3000/health responds, `VITE_API_URL` in `frontend/.env` is right, and `CORS_ORIGIN` in `backend/.env` matches the site's address |
+| Port already in use | `lsof -i :3000` or `lsof -i :5173` shows what is using it |
+| Photo refused | JPEG, PNG, WebP or GIF, up to 10 MB, and at most 10 per member or article |
 
 ## 📄 License
 
@@ -375,7 +425,7 @@ MIT License - Feel free to use and modify for your family needs.
 ## 🎯 Future Enhancements
 
 Potential features to add:
-- Photo gallery per family member
+- Viewing audit logs in the admin panel
 - Timeline view of family events
 - PDF export of articles
 - Advanced search filters

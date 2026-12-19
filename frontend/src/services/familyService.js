@@ -204,4 +204,17 @@ export const familyService = {
     })
     return response.data
   },
+
+  /**
+   * Delete a relationship, from either person's side (editor+)
+   *
+   * @async
+   * @param {number} memberId - One of the two people
+   * @param {number} relationshipId - relationship_id from getFamilyMember()
+   * @returns {Promise<Object>} Success message
+   */
+  async deleteFamilyRelationship(memberId, relationshipId) {
+    const response = await api.delete(`/family-members/${memberId}/relationships/${relationshipId}`)
+    return response.data
+  },
 }

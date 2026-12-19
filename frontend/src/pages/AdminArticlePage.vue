@@ -390,7 +390,7 @@ onMounted(async () => {
             <h4>Add Images</h4>
             <ImageUploader
               :articleId="selectedArticle.id"
-              :maxImages="10"
+              :currentCount="images.length"
               @upload-success="handleImageUpload"
               @upload-error="(err) => error = err"
             />

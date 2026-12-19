@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { familyService } from '@/services/familyService'
 import api from '@/services/api'
+import { relationshipLabel } from '@/utils/relationshipLabel'
 import PageHeader from '@/components/PageHeader.vue'
 import FormInput from '@/components/FormInput.vue'
 import FormTextarea from '@/components/FormTextarea.vue'
@@ -51,7 +52,7 @@ const familyMember = ref(null)
  * - alt_text: Accessibility text
  * - display_width: CSS width for display
  * 
- * Limited to 10 images per member (enforced backend)
+ * The backend accepts up to 10 per member
  * Refreshed after image upload/delete
  */
 const images = ref([])
@@ -217,7 +218,6 @@ async function saveMember() {
  * Called after image upload or deletion
  * 
  * Fetches latest image list from API
- * Limited to 10 images per member
  * 
  * @async
  */
@@ -266,6 +266,27 @@ async function handleImageDelete(image) {
   }
 }
 
+/** People related to this member; relationship_type is what they are to them */
+const relationships = ref([])
+
+/**
+ * Remove a relationship entered by mistake
+ *
+ * @param {Object} relative - Entry from relationships
+ */
+async function removeRelationship(relative) {
+  const label = relationshipLabel(relative.relationship_type)
+  if (!confirm(`Remove ${relative.name} as ${label} of ${familyMember.value.name}?`)) return
+
+  try {
+    await familyService.deleteFamilyRelationship(familyMember.value.id, relative.relationship_id)
+    relationships.value = relationships.value.filter(r => r !== relative)
+    showAlert('success', 'Relationship removed.')
+  } catch (error) {
+    showAlert('error', error.response?.data?.error || 'Failed to remove relationship.')
+  }
+}
+
 /** Image open in the editor, or null */
 const editingImage = ref(null)
 
@@ -295,6 +316,7 @@ onMounted(async () => {
     // Fetch member details
     const member = await familyService.getFamilyMember(route.params.id)
     familyMember.value = fromApi(member)
+    relationships.value = member.relationships
 
     // Fetch member's images
     await refreshImages()
@@ -435,6 +457,22 @@ onMounted(async () => {
         </template>
       </section>
 
+      <!-- RELATIONSHIPS SECTION -->
+      <section class="relationships-section">
+        <h2>Relationships</h2>
+        <p v-if="!relationships.length">
+          None yet. Relationships are added on the Family Management page.
+        </p>
+        <ul v-else class="relationship-list">
+          <li v-for="relative in relationships" :key="relative.relationship_id">
+            <span>{{ relative.name }} ({{ relationshipLabel(relative.relationship_type) }})</span>
+            <Button variant="danger" size="small" @click="removeRelationship(relative)">
+              Remove
+            </Button>
+          </li>
+        </ul>
+      </section>
+
       <!-- IMAGE GALLERY SECTION -->
       <section v-if="images.length" class="gallery-section">
         <h2>Member Photos</h2>
@@ -462,7 +500,7 @@ onMounted(async () => {
         </p>
         <ImageUploader
           :familyMemberId="familyMember.id"
-          :maxImages="10"
+          :currentCount="images.length"
           @upload-success="handleImageUpload"
           @upload-error="(err) => showAlert('error', err)"
         />

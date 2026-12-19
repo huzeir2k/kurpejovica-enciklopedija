@@ -63,6 +63,13 @@ router.put('/:id', authenticateToken, requireEditor, validate(updateFamilyMember
 router.post('/:id/relationships', authenticateToken, requireEditor, validate(createRelationshipSchema), familyController.createFamilyRelationship)
 
 /**
+ * DELETE /family-members/:id/relationships/:relationshipId
+ * Protected endpoint to delete a relationship, from either person's side
+ * Requires: authenticateToken, editor+ role
+ */
+router.delete('/:id/relationships/:relationshipId', authenticateToken, requireEditor, familyController.deleteFamilyRelationship)
+
+/**
  * DELETE /family-members/:id
  * Protected endpoint to delete family member
  * Requires: authenticateToken, editor+ role
