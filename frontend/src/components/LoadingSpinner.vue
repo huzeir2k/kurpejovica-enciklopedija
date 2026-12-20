@@ -14,9 +14,13 @@ defineProps({
 
 <template>
   <div :class="['loading-container', `size-${size}`]">
-    <div class="spinner"></div>
     <p>{{ message }}</p>
   </div>
 </template>
 
-<style scoped src="@/styles/components/LoadingSpinner.css"></style>
+<style scoped>
+.loading-container {
+  padding: 1rem 0;
+  color: var(--text-muted);
+}
+</style>

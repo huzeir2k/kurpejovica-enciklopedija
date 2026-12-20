@@ -266,6 +266,31 @@ Toolbar buttons insert these building blocks:
 </section>
 ```
 
+Photos already uploaded for the person can be placed in the text with **Insert photo**.
+The page adds its own infobox (from the person's details, relatives and portrait), contents box,
+categories and "last edited" line, so these don't need to be written by hand. Choose the portrait
+with **Use as portrait** on the person's Edit tab.
+
+### References
+
+Write a source right after the sentence it supports. Numbers and the list at the end are automatic:
+
+```html
+He ran the school for forty years.<ref>Interview with Senad, 2019</ref>
+
+<!-- Give a source a name to cite it more than once -->
+Born in 1921.<ref name="register">Birth register, p. 14</ref>
+He had three sisters.<ref name="register" />
+```
+
+### Page history
+
+**View history** on a person or article lists who changed what and when, with the older text.
+Only logged-in users can see it, because old versions may contain details that were later removed.
+Photo changes are not recorded.
+
+### Translations
+
 To translate one, open it, pick a language under **Translations** and save your text.
 Readers see the original, with a note, until a translation exists.
 

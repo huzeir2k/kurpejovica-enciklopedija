@@ -1,0 +1,272 @@
+/* Editing and management pages */
+
+.form-group {
+  margin-bottom: 0.9rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-weight: 700;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+}
+
+.form-textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.form,
+.edit-form {
+  max-width: 50rem;
+  margin: 0.75rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-actions,
+.form-buttons,
+.button-group,
+.editor-actions,
+.editor-toolbar,
+.member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.form-actions {
+  margin: 1rem 0;
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1em 0 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.section-header h2 {
+  margin: 0;
+  border: 0;
+}
+
+/* Rows to pick from or manage */
+
+.article-card,
+.member-card {
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.article-card {
+  cursor: pointer;
+}
+
+.article-card:hover {
+  background: var(--bg-subtle);
+}
+
+.article-card h3,
+.member-card h3 {
+  display: inline;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.article-card p {
+  margin: 0.1rem 0;
+}
+
+.article-category,
+.article-date,
+.article-language,
+.member-occupation,
+.images-hint,
+.upload-hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.member-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.member-actions,
+.member-info {
+  margin: 0.4rem 0;
+}
+
+.relationship-list {
+  padding: 0;
+  list-style: none;
+}
+
+.relationship-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 35rem;
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.info-group {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.info-group label {
+  min-width: 9rem;
+  font-weight: 700;
+}
+
+.info-group p {
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--link-color);
+}
+
+.tab.active {
+  border-color: var(--border-color);
+  border-bottom-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+/* Article editor */
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.75rem 0;
+}
+
+.editor-title {
+  font-weight: 700;
+}
+
+.language-tag {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.editor-toolbar {
+  padding: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-bottom: 0;
+  background: var(--bg-subtle);
+}
+
+.editor-toolbar select {
+  max-width: 12rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+.content-editor .form-textarea {
+  font-family: monospace;
+}
+
+.editor-help {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.preview-content {
+  padding: 1rem;
+  border: 1px solid var(--border-light);
+}
+
+.preview-content::after {
+  display: block;
+  clear: both;
+  content: '';
+}
+
+.translation-item {
+  display: flex;
+  gap: 1rem;
+}
+
+.translation-status {
+  color: var(--text-muted);
+}
+
+/* Users */
+
+.users-table {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+}
+
+.table-header,
+.table-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1.7fr 0.7fr 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 46rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.table-header {
+  background: var(--panel-b);
+  font-weight: 700;
+}
+
+.table-row {
+  border-top: 1px solid var(--border-light);
+}
+
+.role-select {
+  max-width: 100%;
+}
+
+.status.inactive {
+  color: var(--error-color);
+}
+
+.login-box {
+  max-width: 22rem;
+}
+
+@media (max-width: 720px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .info-group {
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+}

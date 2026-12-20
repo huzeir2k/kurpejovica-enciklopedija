@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- A family tree growing out of an open book -->
+  <g fill="none" stroke="#6b5844" stroke-width="5" stroke-linecap="round">
+    <path d="M60 92V44M60 74L38 54M60 74l22-20M60 58L46 36M60 58l14-22"/>
+  </g>
+  <g fill="#5c8a7e">
+    <circle cx="60" cy="18" r="11"/>
+    <circle cx="36" cy="28" r="10"/>
+    <circle cx="84" cy="28" r="10"/>
+    <circle cx="24" cy="50" r="10"/>
+    <circle cx="96" cy="50" r="10"/>
+  </g>
+  <g fill="#3f6b60">
+    <circle cx="48" cy="38" r="8"/>
+    <circle cx="72" cy="38" r="8"/>
+  </g>
+  <path fill="#f3ede1" stroke="#6b5844" stroke-width="3" stroke-linejoin="round" d="M60 94C48 84 28 82 10 87v22c18-5 38-3 50 5 12-8 32-10 50-5V87c-18-5-38-3-50 7z"/>
+  <path stroke="#6b5844" stroke-width="3" d="M60 94v20"/>
+</svg>

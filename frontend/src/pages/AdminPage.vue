@@ -279,5 +279,4 @@ onMounted(loadUsers)
   </div>
 </template>
 
-<style scoped src="@/styles/pages/AdminPage.css"></style>
 

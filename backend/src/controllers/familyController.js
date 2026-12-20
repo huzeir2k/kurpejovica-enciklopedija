@@ -6,6 +6,7 @@
 
 import * as FamilyMember from '../models/FamilyMember.js'
 import { logAudit } from '../services/auditService.js'
+import { getMemberHistory } from '../services/historyService.js'
 
 /**
  * Get all family members
@@ -93,6 +94,25 @@ export const getFamilyTree = async (req, res, next) => {
       member_name: member.name,
       ...tree,
     })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Get the edit history of a member's page (any logged-in user)
+ * GET /family-members/:id/history
+ */
+export const getFamilyMemberHistory = async (req, res, next) => {
+  try {
+    const { id } = req.params
+
+    const member = await FamilyMember.getFamilyMemberById(id)
+    if (!member) {
+      return res.status(404).json({ error: 'Family member not found' })
+    }
+
+    res.json({ title: member.name, history: await getMemberHistory(member.id) })
   } catch (error) {
     next(error)
   }

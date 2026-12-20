@@ -7,6 +7,7 @@
 
 import * as GeneralArticle from '../models/GeneralArticle.js'
 import { logAudit } from '../services/auditService.js'
+import { getGeneralArticleHistory } from '../services/historyService.js'
 
 /**
  * Get all general articles
@@ -44,6 +45,24 @@ export const getArticle = async (req, res, next) => {
     }
 
     res.json(article)
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Get the edit history of an article
+ * GET /general-articles/:id/history
+ * Protected - any logged-in user
+ */
+export const getArticleHistory = async (req, res, next) => {
+  try {
+    const article = await GeneralArticle.getGeneralArticleById(req.params.id)
+    if (!article) {
+      return res.status(404).json({ error: 'Article not found' })
+    }
+
+    res.json({ title: article.title, history: await getGeneralArticleHistory(article.id) })
   } catch (error) {
     next(error)
   }

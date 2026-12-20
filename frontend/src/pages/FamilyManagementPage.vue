@@ -437,4 +437,3 @@ onMounted(loadFamilyMembers)
   </div>
 </template>
 
-<style scoped src="@/styles/pages/FamilyManagementPage.css"></style>

@@ -25,6 +25,7 @@ Authorization: Bearer <token>
 - `GET /family-members` - List all (filters: name, birth_year)
 - `GET /family-members/search?q=query` - Search
 - `GET /family-members/:id` - Get single
+- `GET /family-members/:id/history` - Edit history of the page (logged in)
 - `GET /family-members/:id/tree` - Get family tree
 - `POST /family-members` - Create (editor+)
 - `PUT /family-members/:id` - Update (editor+)

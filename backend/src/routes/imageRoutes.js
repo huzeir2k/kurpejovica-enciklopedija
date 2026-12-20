@@ -225,6 +225,9 @@ router.put('/:imageId', authenticateToken, requireEditor, async (req, res, next)
 
     // If setting as primary, need family_member_id
     if (is_primary && family_member_id) {
+      if (image.family_member_id !== Number(family_member_id)) {
+        return res.status(400).json({ error: 'This photo does not belong to that family member' })
+      }
       const updated = await Image.setPrimaryImage(family_member_id, parseInt(imageId))
       return res.json({
         message: 'Image set as primary',

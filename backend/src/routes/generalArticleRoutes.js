@@ -30,6 +30,13 @@ router.get('/categories', generalArticleController.getCategories)
 router.get('/:id', generalArticleController.getArticle)
 
 /**
+ * GET /general-articles/:id/history
+ * Protected endpoint to get an article's edit history
+ * Not public: old versions may hold details that were removed for privacy
+ */
+router.get('/:id/history', authenticateToken, generalArticleController.getArticleHistory)
+
+/**
  * POST /general-articles
  * Protected admin endpoint to create new article
  * Body: title, category (optional), content

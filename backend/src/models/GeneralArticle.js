@@ -81,13 +81,14 @@ export const updateGeneralArticle = async (id, updateData, userId) => {
   const result = await query(
     `UPDATE general_articles
      SET title = COALESCE($1, title),
-         category = COALESCE($2, category),
+         category = CASE WHEN $6 THEN $2 ELSE category END,
          content = COALESCE($3, content),
          updated_by = $4,
          updated_at = CURRENT_TIMESTAMP
      WHERE id = $5
      RETURNING *`,
-    [title, category, content, userId, id]
+    // A category sent as null is removed; one left out is kept
+    [title, category, content, userId, id, category !== undefined]
   )
 
   return result.rows[0]

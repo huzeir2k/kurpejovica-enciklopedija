@@ -309,6 +309,73 @@ describe('biographies and translations', () => {
   })
 })
 
+describe('page history', () => {
+  const historyOf = async (kind, id, who = viewer) =>
+    (await as(who, 'get', `/api/${kind}/${id}/history`).expect(200)).body.history
+
+  test('a member page collects details, biography, translation and relationship edits', async () => {
+    const other = await newMember('Abid')
+    const member = await newMember('Hamza')
+    const url = `/api/family-members/${member.id}`
+    await as(editor, 'put', url).send({ occupation: 'Teacher' }).expect(200)
+    await as(editor, 'put', url).send({ occupation: 'Teacher' }).expect(200) // no change, not an edit
+    await relate(member, other, 'parent').expect(201)
+    const article = (await as(admin, 'post', '/api/articles')
+      .send({ family_member_id: member.id, content: 'One' }).expect(201)).body
+    await as(admin, 'put', `/api/articles/${article.id}`).send({ content: 'Two' }).expect(200)
+    await as(admin, 'put', `/api/articles/${article.id}/translations/en`).send({ content: 'Deux' }).expect(200)
+
+    const history = await historyOf('family-members', member.id)
+    expect(history.map(h => `${h.subject} ${h.action} ${h.user_name}`)).toEqual([
+      'translation created admin',
+      'biography updated admin',
+      'biography created admin',
+      'relationship created editor',
+      'details updated editor',
+      'details created editor',
+    ])
+    expect(history[0].language).toBe('en')
+    expect(history[1].changes).toEqual([{ field: 'content', before: 'One', after: 'Two' }])
+    expect(history[3].relative).toEqual({ name: 'Abid', relationship_type: 'child' })
+    expect(history[4].changes).toEqual([{ field: 'occupation', before: null, after: 'Teacher' }])
+
+    const otherHistory = await historyOf('family-members', other.id)
+    expect(otherHistory.map(h => h.subject)).toEqual(['relationship', 'details'])
+    expect(otherHistory[0].relative).toEqual({ name: 'Hamza', relationship_type: 'parent' })
+  })
+
+  test('a deleted biography stays in the history', async () => {
+    const member = await newMember('Hamza')
+    const { id } = (await as(admin, 'post', '/api/articles')
+      .send({ family_member_id: member.id, content: 'Gone' }).expect(201)).body
+    await as(admin, 'delete', `/api/articles/${id}`).expect(200)
+    const history = await historyOf('family-members', member.id)
+    expect(history.map(h => h.action)).toEqual(['deleted', 'created', 'created'])
+    expect(history[0].changes).toEqual([{ field: 'content', before: 'Gone', after: null }])
+  })
+
+  test('general articles have their own history', async () => {
+    const { id } = (await as(admin, 'post', '/api/general-articles').send({ title: 'Village', content: 'Old' }).expect(201)).body
+    await as(admin, 'put', `/api/general-articles/${id}`).send({ title: 'Village', content: 'New' }).expect(200)
+    const history = await historyOf('general-articles', id)
+    expect(history).toHaveLength(2)
+    await as(admin, 'put', `/api/general-articles/${id}`).send({ title: 'Village', content: 'New', category: 'Places' }).expect(200)
+    const kept = await as(admin, 'put', `/api/general-articles/${id}`).send({ title: 'Village', content: 'Newer' }).expect(200)
+    expect(kept.body.category).toBe('Places')
+    const cleared = await as(admin, 'put', `/api/general-articles/${id}`).send({ title: 'Village', content: 'Newer', category: null }).expect(200)
+    expect(cleared.body.category).toBeNull()
+    expect(history[0].changes).toEqual([{ field: 'content', before: 'Old', after: 'New' }])
+  })
+
+  test('history needs a login and an existing page', async () => {
+    const member = await newMember('Hamza')
+    await as(null, 'get', `/api/family-members/${member.id}/history`).expect(401)
+    await as(null, 'get', '/api/general-articles/1/history').expect(401)
+    await as(viewer, 'get', '/api/family-members/9999/history').expect(404)
+    await as(viewer, 'get', '/api/general-articles/9999/history').expect(404)
+  })
+})
+
 describe('images', () => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
   const upload = (who, member, options = { filename: 'photo.png', contentType: 'image/png' }) =>
@@ -325,6 +392,23 @@ describe('images', () => {
     await as(editor, 'delete', `/api/images/${image.id}`).expect(200)
     await request(app).get(image.url).expect(404)
     expect(fs.existsSync(path.join(uploadDir, image.filename))).toBe(false)
+  })
+
+  test('one photo at a time is the portrait, and it is listed first', async () => {
+    const member = await newMember('Hamza')
+    const other = await newMember('Abid')
+    const first = (await upload(editor, member).expect(201)).body.image
+    const second = (await upload(editor, member).expect(201)).body.image
+    const choose = (image, owner) => as(editor, 'put', `/api/images/${image.id}`)
+      .send({ is_primary: true, family_member_id: owner.id })
+    for (const image of [second, first]) {
+      await choose(image, member).expect(200)
+      const { images } = (await request(app).get(`/api/images/member/${member.id}`)).body
+      expect(images[0].id).toBe(image.id)
+      expect(images.filter(i => i.is_primary)).toHaveLength(1)
+    }
+    await choose(first, other).expect(400)
+    expect((await request(app).get(`/api/images/member/${member.id}/primary`).expect(200)).body.id).toBe(first.id)
   })
 
   test('the stored extension follows the image type, not the filename', async () => {

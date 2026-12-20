@@ -52,4 +52,3 @@ function handleChange(event) {
   </div>
 </template>
 
-<style scoped src="@/styles/components/FormSelect.css"></style>

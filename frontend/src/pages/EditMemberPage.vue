@@ -20,7 +20,7 @@ import ImageEditor from '@/components/ImageEditor.vue'
  */
 
 const route = useRoute()
-const { canEdit } = useAuth()
+const { canEdit, isAdmin } = useAuth()
 
 /**
  * REACTIVE STATE
@@ -242,6 +242,19 @@ async function handleImageUpload() {
 }
 
 /**
+ * Show another photo in the infobox on the member's page
+ */
+async function choosePortrait(image) {
+  try {
+    await api.put(`/images/${image.id}`, { is_primary: true, family_member_id: familyMember.value.id })
+    showAlert('success', 'Portrait changed.')
+    await refreshImages()
+  } catch (error) {
+    showAlert('error', error.response?.data?.error || 'Failed to change the portrait.')
+  }
+}
+
+/**
  * Handle image deletion
  * Called by ImageGallery component
  * 
@@ -457,11 +470,20 @@ onMounted(async () => {
         </template>
       </section>
 
+      <section v-if="isAdmin">
+        <h2>Biography</h2>
+        <p>
+          <RouterLink :to="{ path: '/admin/biographies', query: { member: familyMember.id } }">
+            Edit the biography and its translations
+          </RouterLink>
+        </p>
+      </section>
+
       <!-- RELATIONSHIPS SECTION -->
       <section class="relationships-section">
         <h2>Relationships</h2>
         <p v-if="!relationships.length">
-          None yet. Relationships are added on the Family Management page.
+          None yet. Relationships are added on the Family management page.
         </p>
         <ul v-else class="relationship-list">
           <li v-for="relative in relationships" :key="relative.relationship_id">
@@ -479,6 +501,8 @@ onMounted(async () => {
         <ImageGallery
           :images="images"
           :isAdmin="true"
+          hasPortrait
+          @portrait="choosePortrait"
           @delete="handleImageDelete"
           @edit="editingImage = $event"
         />
@@ -519,4 +543,3 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped src="@/styles/pages/EditMemberPage.css"></style>

@@ -1,17 +1,20 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '@/services/api'
+import { WIKI_TEMPLATES } from '@/utils/wikiTemplates'
 import { articleService } from '@/services/articleService'
 import PageHeader from '@/components/PageHeader.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import FormSelect from '@/components/FormSelect.vue'
-import FormTextarea from '@/components/FormTextarea.vue'
+import ContentEditor from '@/components/ContentEditor.vue'
 import Button from '@/components/Button.vue'
 import ImageGallery from '@/components/ImageGallery.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
 import ImageEditor from '@/components/ImageEditor.vue'
 
+const route = useRoute()
 
 // State
 const articles = ref([])
@@ -127,7 +130,7 @@ function startNewArticle() {
   formData.value = {
     family_member_id: '',
     language: 'sr',
-    content: getTemplateContent('basic'),
+    content: WIKI_TEMPLATES['basic'],
   }
   translations.value = []
   images.value = []
@@ -145,34 +148,14 @@ function closeEditor() {
 }
 
 /**
- * Get template content
- */
-function getTemplateContent(template) {
-  const templates = {
-    basic: '<section class="wiki-section">\n  <h2>Biography</h2>\n  <p>Write article content here...</p>\n</section>',
-    infobox: '<div class="wiki-infobox">\n  <div class="infobox-title">Information</div>\n  <table class="infobox-table">\n    <tr><td class="label">Name:</td><td>Value</td></tr>\n  </table>\n</div>',
-    section: '<section class="wiki-section">\n  <h2>Section Title</h2>\n  <p>Content here...</p>\n</section>',
-    table: '<table class="wiki-table">\n  <tr><th>Header 1</th><th>Header 2</th></tr>\n  <tr><td>Data 1</td><td>Data 2</td></tr>\n</table>',
-  }
-  return templates[template] || templates.basic
-}
-
-/**
  * Switch the starting template, without discarding text already written
  */
 function changeTemplate(template) {
-  const untouched = formData.value.content.trim() === getTemplateContent(selectedTemplate.value).trim()
+  const untouched = formData.value.content.trim() === WIKI_TEMPLATES[selectedTemplate.value].trim()
   selectedTemplate.value = template
   if (untouched || !formData.value.content.trim()) {
-    formData.value.content = getTemplateContent(template)
+    formData.value.content = WIKI_TEMPLATES[template]
   }
-}
-
-/**
- * Insert template into editor
- */
-function insertTemplate(template) {
-  formData.value.content += '\n\n' + getTemplateContent(template)
 }
 
 /**
@@ -333,9 +316,20 @@ function formatFileSize(bytes) {
 
 /**
  * Load data on mount
+ * ?member=ID opens that person's biography, or starts one
  */
 onMounted(async () => {
   await Promise.all([loadArticles(), loadFamilyMembers()])
+
+  const member = familyMembers.value.find(m => m.id === Number(route.query.member))
+  if (!member) return
+  const existing = articles.value.find(a => a.family_member_id === member.id)
+  if (existing) {
+    await selectArticle(existing)
+  } else {
+    startNewArticle()
+    formData.value.family_member_id = member.id
+  }
 })
 </script>
 
@@ -372,7 +366,7 @@ onMounted(async () => {
           class="article-card"
           @click="selectArticle(article)"
         >
-          <div class="article-title">{{ article.member_name }}</div>
+          <h3><button type="button" class="link-button">{{ article.member_name }}</button></h3>
           <div class="article-language">{{ getLanguageName(article.language) }}</div>
           <div class="article-date">{{ formatDate(article.updated_at) }}</div>
         </div>
@@ -447,33 +441,13 @@ onMounted(async () => {
         />
 
         <!-- Content Editor -->
-        <FormTextarea
+        <ContentEditor
           id="content"
-          label="Article Content (HTML)"
+          label="Article Content"
           :value="formData.content"
-          placeholder="Enter article content in HTML..."
-          :rows="20"
+          :images="images"
           @update:value="formData.content = $event"
         />
-
-        <!-- Toolbar -->
-        <div class="editor-toolbar">
-          <Button variant="secondary" size="small" @click="insertTemplate('infobox')">
-            Insert Infobox
-          </Button>
-          <Button variant="secondary" size="small" @click="insertTemplate('section')">
-            Insert Section
-          </Button>
-          <Button variant="secondary" size="small" @click="insertTemplate('table')">
-            Insert Table
-          </Button>
-        </div>
-
-        <!-- Preview -->
-        <div class="preview-section">
-          <h3>Preview</h3>
-          <div class="preview-content" v-html="formData.content"></div>
-        </div>
 
         <!-- Action Buttons -->
         <div class="form-actions">
@@ -519,12 +493,12 @@ onMounted(async () => {
             @update:value="selectTranslation"
           />
           <template v-if="translationForm.language">
-            <FormTextarea
+            <ContentEditor
               id="translation-content"
-              :label="`${getLanguageName(translationForm.language)} text (HTML)`"
+              :label="`${getLanguageName(translationForm.language)} text`"
               :value="translationForm.content"
-              placeholder="Write the translation here..."
               :rows="14"
+              :images="images"
               @update:value="translationForm.content = $event"
             />
             <Button variant="primary" :loading="saving" @click="saveTranslation">
@@ -575,4 +549,3 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped src="@/styles/pages/ArticleEditorPage.css"></style>

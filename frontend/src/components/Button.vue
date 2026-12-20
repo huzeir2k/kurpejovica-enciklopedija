@@ -243,4 +243,63 @@ const emit = defineEmits([
   </button>
 </template>
 
-<style scoped src="@/styles/components/Button.css"></style>
+<style scoped>
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  background: var(--bg-subtle);
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--text-muted);
+  background: var(--bg-color);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  border-color: var(--link-color);
+  background: var(--link-color);
+  color: var(--button-text);
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--link-color);
+  background: var(--link-color);
+  filter: brightness(1.12);
+}
+
+.btn-danger {
+  color: var(--error-color);
+}
+
+.btn-small {
+  padding: 0.1rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>

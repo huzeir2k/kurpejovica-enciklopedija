@@ -187,4 +187,40 @@ const emit = defineEmits([
   </div>
 </template>
 
-<style scoped src="@/styles/components/AlertMessage.css"></style>
+<style scoped>
+.alert {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+}
+
+.alert-content {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.alert-error {
+  border-color: var(--error-color);
+  background: var(--error-bg);
+}
+
+.alert-success {
+  border-color: var(--success-color);
+  background: var(--success-bg);
+}
+
+.alert-warning {
+  background: var(--warning-bg);
+}
+
+.alert-close {
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+</style>

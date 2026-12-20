@@ -1,156 +1,172 @@
-@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Colours for both themes, and plain elements.
+   index.html sets data-theme before the first paint. */
 
 :root {
-  /* Custom color palette */
-  --primary-color: #426A8C;
-  --primary-dark: #334455;
-  --primary-light: #E8EBEF;
-  --accent-color: #46788C;
-  --accent-teal: #55736D;
-  --text-color: #333440;
-  --text-muted: #6B6B7A;
-  --border-color: #D4D1CC;
-  --bg-color: #FFFFFF;
-  --bg-secondary: #F5F3F0;
-  --success-color: #6B9B7A;
-  --error-color: #A84C4C;
-  --warning-color: #A88C4C;
+  --text-color: #202122;
+  --text-muted: #54595d;
+  --link-color: #2a5b8c;
+  --link-visited: #5d4a86;
+  --accent-color: #4a6b64;
+  --bg-color: #ffffff;
+  --bg-subtle: #f8f9fa;
+  --bg-chrome: #f4f5f4;
+  --border-color: #a2a9b1;
+  --border-light: #c8ccd1;
+  --frame-color: #a9c4bd;
+  --button-text: #ffffff;
+  --error-color: #b32424;
+  --error-bg: #fee7e6;
+  --success-color: #14664f;
+  --success-bg: #dff2eb;
+  --warning-bg: #fef6e7;
+  --panel-a: #e3efec;
+  --panel-b: #e8edf5;
+  --diff-removed: #ffe9c4;
+  --diff-added: #d6e6f7;
 
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  line-height: 1.6;
-  font-weight: 400;
-  font-size: 16px;
+  --serif: 'Linux Libertine', Georgia, 'Times New Roman', Times, serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Liberation Sans', Arial, sans-serif;
 
   color-scheme: light;
-  color: var(--text-color);
-  background-color: var(--bg-secondary);
+}
 
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+:root[data-theme='dark'] {
+  --text-color: #eaecf0;
+  --text-muted: #a9b0b8;
+  --link-color: #8ab8e6;
+  --link-visited: #bba8e0;
+  --accent-color: #8fb8ae;
+  --bg-color: #101418;
+  --bg-subtle: #1b2127;
+  --bg-chrome: #181d22;
+  --border-color: #5c636b;
+  --border-light: #3a4149;
+  --frame-color: #3f5a54;
+  --button-text: #101418;
+  --error-color: #ff9a92;
+  --error-bg: #3b1c1b;
+  --success-color: #7fd1b5;
+  --success-bg: #16322a;
+  --warning-bg: #33290f;
+  --panel-a: #20332f;
+  --panel-b: #222c3b;
+  --diff-removed: #4a3613;
+  --diff-added: #1b3a59;
+
+  color-scheme: dark;
 }
 
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background-color: var(--bg-secondary);
+  background: var(--bg-color);
   color: var(--text-color);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 
 a {
-  color: var(--primary-color);
+  color: var(--link-color);
   text-decoration: none;
-  transition: color 0.2s ease, text-decoration 0.2s ease;
-  font-weight: 500;
 }
 
-a:visited {
-  color: #5A5A7A;
-}
-
-a:hover {
-  color: var(--accent-color);
+a:hover,
+a:focus {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
 }
 
-h1, h2, h3, h4, h5, h6 {
+:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 1px;
+}
+
+h1,
+h2 {
+  margin: 1em 0 0.35em;
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid var(--border-color);
+  font-family: var(--serif);
+  font-weight: 400;
   line-height: 1.3;
-  margin-top: 0.8em;
-  margin-bottom: 0.4em;
-  font-weight: 700;
-  color: var(--text-color);
-  font-family: 'Merriweather', serif;
-  letter-spacing: -0.5px;
 }
 
 h1 {
-  font-size: 2.2em;
-  font-weight: 700;
-  letter-spacing: -1px;
+  margin-top: 0;
+  font-size: 1.8rem;
 }
 
 h2 {
-  font-size: 1.8em;
-  border-bottom: 2px solid var(--accent-teal);
-  padding-bottom: 0.5em;
-  margin-bottom: 0.6em;
+  font-size: 1.5rem;
 }
 
-h3 {
-  font-size: 1.4em;
-  color: var(--primary-color);
+h3,
+h4 {
+  margin: 1em 0 0.25em;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+h4 {
+  font-size: 1rem;
 }
 
 p {
   margin: 0.5em 0;
-  line-height: 1.8;
-  color: var(--text-color);
-  letter-spacing: 0.3px;
 }
 
-button {
-  background-color: var(--primary-color);
-  color: white;
-  border: 2px solid var(--primary-color);
-  padding: 0.75em 1.5em;
-  font-size: 1em;
-  border-radius: 6px;
-  cursor: pointer;
-  font-family: 'Inter', inherit;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(66, 106, 140, 0.15);
+ul,
+ol {
+  margin: 0.3em 0 0.5em;
+  padding-left: 1.6em;
 }
 
-button:hover {
-  background-color: var(--accent-color);
-  border-color: var(--accent-color);
-  box-shadow: 0 4px 8px rgba(66, 106, 140, 0.25);
-  transform: translateY(-2px);
-}
-
-button:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(66, 106, 140, 0.15);
+img {
+  max-width: 100%;
 }
 
 input,
 textarea,
 select {
-  font-family: 'Inter', inherit;
-  font-size: 1em;
-  padding: 0.75em 0.875em;
-  border: 2px solid var(--border-color);
-  border-radius: 6px;
-  background-color: var(--bg-color);
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  background: var(--bg-color);
   color: var(--text-color);
-  transition: all 0.3s ease;
-  letter-spacing: 0.3px;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: var(--text-muted);
-  opacity: 0.7;
+  font: inherit;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  background-color: var(--bg-color);
-  box-shadow: 0 0 0 4px rgba(66, 106, 140, 0.1);
+  border-color: var(--link-color);
+  outline: 1px solid var(--link-color);
 }
 
-#app {
-  min-height: 100vh;
-  background-color: var(--bg-secondary);
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A button that reads as a link */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link-color);
+  text-align: left;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }

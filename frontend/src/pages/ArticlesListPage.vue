@@ -1,181 +1,59 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import api from '@/services/api'
+/**
+ * All general articles by category, or one category (?category=History)
+ */
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import generalArticleService from '@/services/generalArticleService'
 import PageHeader from '@/components/PageHeader.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import FormSelect from '@/components/FormSelect.vue'
+import LetterColumns from '@/components/LetterColumns.vue'
 
-const router = useRouter()
-
-// State
+const route = useRoute()
 const articles = ref([])
-const categories = ref([])
-const loading = ref(false)
+const loading = ref(true)
 const error = ref('')
-const selectedCategory = ref('')
-const searchQuery = ref('')
 
-/**
- * Load all articles
- */
-async function loadArticles() {
-  loading.value = true
-  error.value = ''
+const categories = computed(() =>
+  [...new Set(articles.value.map((article) => article.category).filter(Boolean))].sort()
+)
+const items = computed(() =>
+  articles.value
+    .filter((article) => !route.query.category || article.category === route.query.category)
+    .map((article) => ({ id: article.id, label: article.title, to: `/articles/${article.id}` }))
+)
+
+onMounted(async () => {
   try {
-    const response = await api.get('/general-articles', {
-      params: selectedCategory.value ? { category: selectedCategory.value } : {},
-    })
-    articles.value = response.data.articles || []
-  } catch (err) {
+    const response = await generalArticleService.getArticles()
+    articles.value = response.articles || []
+  } catch {
     error.value = 'Failed to load articles'
-    console.error(err)
   } finally {
     loading.value = false
   }
-}
-
-/**
- * Load categories
- */
-async function loadCategories() {
-  try {
-    const response = await api.get('/general-articles/categories')
-    categories.value = response.data.categories || []
-  } catch (err) {
-    console.error('Failed to load categories:', err)
-  }
-}
-
-/**
- * Navigate to article
- */
-function viewArticle(articleId) {
-  router.push(`/articles/${articleId}`)
-}
-
-/**
- * Filter articles by search query
- */
-const filteredArticles = computed(() => {
-  if (!searchQuery.value) return articles.value
-  return articles.value.filter(
-    article =>
-      article.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      article.content.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
-})
-
-/**
- * Format date helper
- */
-function formatDate(dateString) {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-/**
- * Truncate text for preview
- */
-function truncateText(text, length = 200) {
-  const cleanText = text.replace(/<[^>]*>/g, '') // Remove HTML tags
-  if (cleanText.length <= length) return cleanText
-  return cleanText.substring(0, length) + '...'
-}
-
-/**
- * Handle category filter change
- */
-function onCategoryChange(category) {
-  selectedCategory.value = category
-  loadArticles()
-}
-
-/**
- * Load data on mount
- */
-onMounted(async () => {
-  await Promise.all([loadArticles(), loadCategories()])
 })
 </script>
 
 <template>
   <div class="articles-list-page">
-    <PageHeader
-      title="Articles"
-      subtitle="Explore family history and stories"
-    />
+    <PageHeader :title="route.query.category ? `Category: ${route.query.category}` : 'Articles'" />
+    <p v-if="route.query.category"><RouterLink to="/articles">← All articles</RouterLink></p>
 
-    <!-- Filters Section -->
-    <div class="filters-section">
-      <div class="search-box">
-        <input
-          v-model="searchQuery"
-          type="text"
-          class="search-input"
-          placeholder="Search articles..."
-        />
-      </div>
-
-      <FormSelect
-        v-if="categories.length > 0"
-        id="category-filter"
-        label="Filter by Category"
-        :value="selectedCategory"
-        :options="[
-          { value: '', label: 'All Categories' },
-          ...categories.map(cat => ({ value: cat, label: cat })),
-        ]"
-        @update:value="onCategoryChange"
-      />
-    </div>
-
-    <!-- Loading State -->
-    <LoadingSpinner
-      v-if="loading"
-      message="Loading articles..."
-      size="large"
-    />
-
-    <!-- Error State -->
-    <AlertMessage
-      v-else-if="error"
-      type="error"
-      :message="error"
-      @dismiss="error = ''"
-    />
-
-    <!-- Empty State -->
-    <div v-else-if="filteredArticles.length === 0" class="empty-state">
-      <p>No articles found.</p>
-    </div>
-
-    <!-- Articles Grid -->
-    <div v-else class="articles-grid">
-      <div
-        v-for="article in filteredArticles"
-        :key="article.id"
-        class="article-card"
-        @click="viewArticle(article.id)"
-      >
-        <div class="article-header">
-          <h3 class="article-title">{{ article.title }}</h3>
-          <span v-if="article.category" class="article-category">
-            {{ article.category }}
-          </span>
-        </div>
-        <p class="article-preview">{{ truncateText(article.content) }}</p>
-        <div class="article-footer">
-          <span class="article-date">{{ formatDate(article.created_at) }}</span>
-          <span class="read-more">Read more →</span>
-        </div>
-      </div>
-    </div>
+    <LoadingSpinner v-if="loading" />
+    <AlertMessage v-else-if="error" type="error" :message="error" :dismissible="false" />
+    <p v-else-if="!items.length" class="empty-state">There are no articles here yet.</p>
+    <template v-else>
+      <LetterColumns :items="items" />
+      <template v-if="!route.query.category && categories.length">
+        <h2>Categories</h2>
+        <ul>
+          <li v-for="category in categories" :key="category">
+            <RouterLink :to="{ path: '/articles', query: { category } }">{{ category }}</RouterLink>
+          </li>
+        </ul>
+      </template>
+    </template>
   </div>
 </template>
-
-<style scoped src="@/styles/pages/ArticlesListPage.css"></style>

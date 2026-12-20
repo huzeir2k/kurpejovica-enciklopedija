@@ -387,15 +387,15 @@ async function uploadImage() {
 .image-count,
 .limit-reached {
   margin: 0 0 1rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .image-uploader {
   width: 100%;
   padding: 1.5rem;
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  background: #fafafa;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  background: var(--bg-subtle);
 }
 
 /* Upload Area (no image selected) */
@@ -405,22 +405,21 @@ async function uploadImage() {
   align-items: center;
   gap: 1.5rem;
   padding: 2rem;
-  border: 2px dashed #426A8C;
-  border-radius: 8px;
-  background: #f0f4f8;
+  border: 2px dashed var(--border-color);
+  border-radius: 2px;
+  background: var(--bg-subtle);
   text-align: center;
   cursor: pointer;
-  transition: all 0.2s;
 }
 
 .upload-area:hover {
-  border-color: #46788C;
-  background: #e8eff5;
+  border-color: var(--link-color);
+  background: var(--bg-subtle);
 }
 
 .upload-area.drag-over {
-  border-color: #55736D;
-  background: #dfe8e4;
+  border-color: var(--link-color);
+  background: var(--bg-subtle);
 }
 
 .upload-prompt {
@@ -436,19 +435,19 @@ async function uploadImage() {
 
 .upload-prompt h3 {
   margin: 0;
-  color: #333;
+  color: var(--text-color);
   font-size: 1.25rem;
 }
 
 .upload-prompt p {
   margin: 0;
-  color: #666;
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
 .file-requirements {
   font-size: 0.85rem;
-  color: #999;
+  color: var(--text-muted);
 }
 
 /* Uploader Content (image selected) */
@@ -466,17 +465,17 @@ async function uploadImage() {
 
 .preview-section h3 {
   margin: 0;
-  color: #333;
+  color: var(--text-color);
 }
 
 .preview-image {
   width: 100%;
   max-width: 400px;
   height: auto;
-  border-radius: 8px;
+  border-radius: 2px;
   object-fit: contain;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
 }
 
 .metadata-section {
@@ -487,7 +486,7 @@ async function uploadImage() {
 
 .metadata-section h3 {
   margin: 0;
-  color: #333;
+  color: var(--text-color);
 }
 
 /* Progress bar */
@@ -500,20 +499,19 @@ async function uploadImage() {
 .progress-bar {
   width: 100%;
   height: 8px;
-  background: #e0e0e0;
-  border-radius: 4px;
+  background: var(--bg-subtle);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #426A8C, #46788C);
-  transition: width 0.2s;
+  background: var(--link-color);
 }
 
 .progress-text {
   font-size: 0.875rem;
-  color: #666;
+  color: var(--text-muted);
   margin: 0;
 }
 

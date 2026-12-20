@@ -220,9 +220,9 @@ async function deleteImage() {
   grid-template-columns: 1fr 1fr;
   gap: 2rem;
   padding: 1.5rem;
-  background: white;
-  border-radius: 8px;
-  border: 1px solid #ddd;
+  background: var(--bg-subtle);
+  border-radius: 2px;
+  border: 1px solid var(--border-light);
 }
 
 .editor-preview {
@@ -233,24 +233,24 @@ async function deleteImage() {
 
 .editor-preview h3 {
   margin: 0;
-  color: #333;
+  color: var(--text-color);
 }
 
 .editor-preview img {
   max-width: 100%;
   height: auto;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  background: #f5f5f5;
+  border-radius: 2px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
 }
 
 .preview-caption {
   margin: 0;
   padding: 0.75rem;
-  background: #f5f5f5;
-  border-radius: 4px;
+  background: var(--bg-subtle);
+  border-radius: 2px;
   font-size: 0.9rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .editor-form {
@@ -261,7 +261,7 @@ async function deleteImage() {
 
 .editor-form h3 {
   margin: 0;
-  color: #333;
+  color: var(--text-color);
 }
 
 .editor-actions {

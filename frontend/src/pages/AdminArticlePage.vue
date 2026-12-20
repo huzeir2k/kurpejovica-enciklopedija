@@ -7,7 +7,8 @@ import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import FormInput from '@/components/FormInput.vue'
 import FormSelect from '@/components/FormSelect.vue'
-import FormTextarea from '@/components/FormTextarea.vue'
+import ContentEditor from '@/components/ContentEditor.vue'
+import { excerpt } from '@/utils/wikiContent'
 import Button from '@/components/Button.vue'
 import ImageGallery from '@/components/ImageGallery.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
@@ -74,6 +75,7 @@ async function loadCategories() {
 function startCreating() {
   isCreating.value = true
   selectedArticle.value = null
+  images.value = []
   formData.value = {
     title: '',
     category: '',
@@ -198,14 +200,6 @@ function formatDate(dateString) {
 }
 
 /**
- * Truncate text for preview
- */
-function truncateText(text, length = 150) {
-  if (text.length <= length) return text
-  return text.substring(0, length) + '...'
-}
-
-/**
  * Handle image upload success
  */
 async function handleImageUpload() {
@@ -292,12 +286,12 @@ onMounted(async () => {
           @click="selectArticle(article)"
         >
           <div class="article-header">
-            <h3 class="article-title">{{ article.title }}</h3>
+            <h3><button type="button" class="link-button">{{ article.title }}</button></h3>{{ ' ' }}
             <span v-if="article.category" class="article-category">
               {{ article.category }}
             </span>
           </div>
-          <p class="article-preview">{{ truncateText(article.content) }}</p>
+          <p class="article-preview">{{ excerpt(article.content) }}</p>
           <div class="article-meta">
             <span class="article-date">{{ formatDate(article.created_at) }}</span>
           </div>
@@ -341,23 +335,13 @@ onMounted(async () => {
         />
 
         <!-- Content -->
-        <FormTextarea
+        <ContentEditor
           id="content"
           label="Article Content"
           :value="formData.content"
-          placeholder="Enter article content here..."
-          :rows="20"
+          :images="images"
           @update:value="formData.content = $event"
         />
-
-        <!-- Preview -->
-        <div class="preview-section">
-          <h3>Preview</h3>
-          <div class="preview-content">
-            <h2>{{ formData.title }}</h2>
-            <div class="preview-text" v-html="formData.content.replace(/\n/g, '<br>')"></div>
-          </div>
-        </div>
 
         <!-- Image Gallery Section (if article exists) -->
         <div v-if="!isCreating" class="images-section">
@@ -434,4 +418,3 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped src="@/styles/pages/AdminArticlePage.css"></style>

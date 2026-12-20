@@ -40,6 +40,14 @@ router.get('/:id', familyController.getFamilyMember)
 router.get('/:id/tree', familyController.getFamilyTree)
 
 /**
+ * GET /family-members/:id/history
+ * Protected endpoint to get the edit history of a member's page
+ * Not public: old versions may hold details that were removed for privacy
+ * Requires: authenticateToken
+ */
+router.get('/:id/history', authenticateToken, familyController.getFamilyMemberHistory)
+
+/**
  * POST /family-members
  * Protected endpoint to create new family member
  * Requires: authenticateToken, editor+ role

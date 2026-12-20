@@ -53,4 +53,3 @@ function handleInput(event) {
   </div>
 </template>
 
-<style scoped src="@/styles/components/FormTextarea.css"></style>

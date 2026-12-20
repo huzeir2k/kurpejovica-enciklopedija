@@ -50,6 +50,7 @@
 import { ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRouter } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
 import FormInput from '@/components/FormInput.vue'
 import Button from '@/components/Button.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -200,10 +201,9 @@ async function handleLogin() {
 
 <template>
   <div class="login-page">
+    <PageHeader title="Log in" />
     <!-- Login Form Container -->
     <div class="login-box">
-      <!-- Page Title -->
-      <h2>Login to Kurpejovica Enciklopedija</h2>
 
       <!-- Error Alert Message
            - Shows only if error exists
@@ -268,10 +268,8 @@ async function handleLogin() {
           variant="primary"
           size="large"
           :loading="loading"
-          @click="handleLogin"
-          style="width: 100%"
         >
-          {{ loading ? 'Logging in...' : 'Login' }}
+          {{ loading ? 'Logging in...' : 'Log in' }}
         </Button>
       </form>
 
@@ -286,4 +284,3 @@ async function handleLogin() {
   </div>
 </template>
 
-<style scoped src="@/styles/pages/LoginPage.css"></style>

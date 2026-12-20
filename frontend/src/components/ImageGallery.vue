@@ -26,7 +26,7 @@
  * />
  */
 
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Button from '@/components/Button.vue'
 import { imageUrl } from '@/utils/imageUrl'
 
@@ -56,9 +56,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  /**
+   * hasPortrait: Whether the first image is a person's portrait
+   * Labels it, and offers the others as a replacement when editing
+   */
+  hasPortrait: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['edit', 'delete', 'select'])
+defineEmits(['edit', 'delete', 'portrait'])
 
 /**
  * selectedImage: Currently selected image for lightbox
@@ -94,6 +103,12 @@ function prevImage() {
     selectedImage.value = props.images[currentIndex - 1]
   }
 }
+
+function closeOnEscape(event) {
+  if (event.key === 'Escape') closeImageModal()
+}
+onMounted(() => document.addEventListener('keydown', closeOnEscape))
+onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
 </script>
 
 <template>
@@ -106,20 +121,19 @@ function prevImage() {
     <!-- Image grid -->
     <div v-else class="gallery-grid">
       <div
-        v-for="image in images"
+        v-for="(image, index) in images"
         :key="image.id"
         class="gallery-item"
-        @click="selectedImage = image"
       >
         <!-- Image with caption -->
-        <div class="image-wrapper">
+        <button type="button" class="image-wrapper" @click="selectedImage = image">
           <img
             :src="imageUrl(image)"
             :alt="image.alt_text || 'Gallery image'"
             class="gallery-image"
             :style="{ maxWidth: image.display_width || '100%' }"
           />
-        </div>
+        </button>
 
         <!-- Caption underneath image -->
         <div v-if="image.caption" class="image-caption">
@@ -128,17 +142,26 @@ function prevImage() {
 
         <!-- Edit/Delete buttons for admin -->
         <div v-if="isAdmin" class="gallery-actions">
+          <strong v-if="hasPortrait && index === 0">Portrait</strong>
+          <Button
+            v-else-if="hasPortrait"
+            size="small"
+            variant="secondary"
+            @click="$emit('portrait', image)"
+          >
+            Use as portrait
+          </Button>
           <Button
             size="small"
             variant="secondary"
-            @click.stop="$emit('edit', image)"
+            @click="$emit('edit', image)"
           >
             Edit
           </Button>
           <Button
             size="small"
             variant="danger"
-            @click.stop="$emit('delete', image)"
+            @click="$emit('delete', image)"
           >
             Delete
           </Button>
@@ -150,7 +173,7 @@ function prevImage() {
     <div v-if="selectedImage" class="image-modal" @click="closeImageModal">
       <div class="modal-content" @click.stop>
         <div class="modal-header">
-          <button class="modal-close" @click="closeImageModal">×</button>
+          <button class="modal-close" aria-label="Close" @click="closeImageModal">×</button>
         </div>
 
         <div class="modal-body">
@@ -188,75 +211,45 @@ function prevImage() {
 </template>
 
 <style scoped>
-.image-gallery {
-  width: 100%;
-}
-
 .gallery-empty {
-  padding: 2rem;
-  text-align: center;
-  color: #666;
-  background: #f5f5f5;
-  border-radius: 8px;
+  color: var(--text-muted);
 }
 
 .gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1.5rem;
-  padding: 1rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
 }
 
 .gallery-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  border-radius: 8px;
-  overflow: hidden;
-  background: white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.gallery-item:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  width: 11.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
 }
 
 .image-wrapper {
-  overflow: hidden;
-  background: #f0f0f0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 200px;
+  width: 100%;
+  height: 10rem;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .gallery-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s;
-}
-
-.gallery-item:hover .gallery-image {
-  transform: scale(1.05);
-}
-
-.image-caption {
-  padding: 0.75rem;
-  font-size: 0.875rem;
-  color: #555;
-  background: white;
-  border-bottom: 1px solid #eee;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .gallery-actions {
   display: flex;
   gap: 0.5rem;
-  padding: 0.5rem;
-  background: #f9f9f9;
+  flex-wrap: wrap;
+  padding: 0.3rem;
 }
 
 /* Lightbox Modal */
@@ -275,8 +268,8 @@ function prevImage() {
 
 .modal-content {
   position: relative;
-  background: white;
-  border-radius: 8px;
+  background: var(--bg-color);
+  border-radius: 2px;
   max-width: 90%;
   max-height: 90vh;
   display: flex;
@@ -288,14 +281,14 @@ function prevImage() {
   display: flex;
   justify-content: flex-end;
   padding: 1rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .modal-close {
   background: none;
   border: none;
   font-size: 2rem;
-  color: #666;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0;
   width: 40px;
@@ -306,7 +299,7 @@ function prevImage() {
 }
 
 .modal-close:hover {
-  color: #000;
+  color: var(--text-color);
 }
 
 .modal-body {
@@ -332,16 +325,15 @@ function prevImage() {
 }
 
 .modal-nav {
-  background: #f0f0f0;
-  border: 1px solid #ddd;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
   padding: 0.75rem 1.5rem;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
 .modal-nav:hover:not(:disabled) {
-  background: #e0e0e0;
+  background: var(--bg-subtle);
 }
 
 .modal-nav:disabled {
@@ -352,18 +344,13 @@ function prevImage() {
 .modal-caption {
   padding: 1rem;
   text-align: center;
-  color: #555;
-  border-top: 1px solid #eee;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-light);
   font-size: 0.95rem;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
-  .gallery-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 1rem;
-  }
-
   .modal-body {
     gap: 1rem;
     padding: 1rem;
