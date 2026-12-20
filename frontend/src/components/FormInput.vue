@@ -210,6 +210,15 @@ defineProps({
   },
 
   /**
+   * autocomplete: What password managers and browsers may fill in here,
+   * e.g. 'current-password' or 'new-password'
+   */
+  autocomplete: {
+    type: String,
+    default: undefined,
+  },
+
+  /**
    * disabled: Whether field is disabled
    * 
    * true: Field cannot be edited by user
@@ -295,6 +304,7 @@ function handleInput(event) {
       :value="value"
       :required="required"
       :disabled="disabled"
+      :autocomplete="autocomplete"
       @input="handleInput"
       class="form-input"
     />

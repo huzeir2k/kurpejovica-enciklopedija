@@ -29,6 +29,9 @@ const initializeSchema = async () => {
       );
       
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+      -- Goes up when the password changes, which ends every older session
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
     `)
 
     // Family members table - core family tree data

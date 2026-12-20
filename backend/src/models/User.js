@@ -46,7 +46,7 @@ export const findUserByEmail = async (email) => {
  */
 export const findUserById = async (id) => {
   const result = await query(
-    `SELECT id, email, name, role, active, created_at FROM users WHERE id = $1`,
+    `SELECT id, email, name, role, active, created_at, token_version FROM users WHERE id = $1`,
     [id]
   )
   return result.rows[0]
@@ -75,6 +75,23 @@ export const updateUserRole = async (userId, role) => {
      WHERE id = $2
      RETURNING id, email, name, role, active, created_at`,
     [role, userId]
+  )
+  return result.rows[0]
+}
+
+/**
+ * Replace a user's password and end all their sessions
+ * @param {number} userId - User ID
+ * @param {string} password - New plain text password
+ * @returns {Promise<Object>} Updated user, with the new token_version
+ */
+export const updatePassword = async (userId, password) => {
+  const result = await query(
+    `UPDATE users
+     SET password_hash = $1, token_version = token_version + 1, updated_at = CURRENT_TIMESTAMP
+     WHERE id = $2
+     RETURNING id, email, name, role, active, created_at, token_version`,
+    [await hashPassword(password), userId]
   )
   return result.rows[0]
 }

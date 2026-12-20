@@ -41,7 +41,11 @@ It creates the database password and other secrets itself, and gets the HTTPS ce
 ## 3. Add the family
 
 Open the site, log in, and go to **Users** in the sidebar. Give each relative their own account:
-**Viewer** to read, **Editor** to add people and photos. Send each password privately.
+**Viewer** to read, **Editor** to add people and photos. Send each password privately. They can choose
+their own with **Change password**, at the top of every page.
+
+Make a second person **Admin** too. If someone forgets their password, an admin can reset it, but
+that needs an admin who can still log in.
 
 ## Updating
 

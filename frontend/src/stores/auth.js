@@ -133,6 +133,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Change the password, staying logged in on this device only
+   */
+  async function changePassword(currentPassword, newPassword) {
+    await authService.changePassword(currentPassword, newPassword)
+    token.value = authService.getToken()
+  }
+
+  /**
    * Fetch current authenticated user information
    * 
    * Used on app startup to restore user session
@@ -204,6 +212,7 @@ export const useAuthStore = defineStore('auth', () => {
     // Methods
     login,
     logout,
+    changePassword,
     fetchCurrentUser,
     setUser,
   }

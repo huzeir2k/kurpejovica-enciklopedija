@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken'
 
 /**
  * Generate a JWT token for a user
- * @param {Object} user - User object with id, email, role
+ * @param {Object} user - User object with id, email, role, token_version
  * @returns {string} JWT token
  */
 export const generateToken = (user) => {
@@ -18,6 +18,7 @@ export const generateToken = (user) => {
       email: user.email,
       name: user.name,
       role: user.role,
+      version: user.token_version ?? 0,
     },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRE || '7d' }

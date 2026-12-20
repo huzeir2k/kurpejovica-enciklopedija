@@ -12,7 +12,7 @@ const limitFailures = (options) => rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many failed logins. Try again in 15 minutes.' },
+  message: { error: 'Too many failed attempts. Try again in 15 minutes.' },
   ...options,
 })
 
@@ -25,3 +25,9 @@ export const limitLogins = [
     keyGenerator: (req) => String(req.body?.email).trim().toLowerCase(),
   }),
 ]
+
+/** For guesses at the current password from a browser left logged in */
+export const limitPasswordChanges = limitFailures({
+  limit: 10,
+  keyGenerator: (req) => String(req.user.id),
+})

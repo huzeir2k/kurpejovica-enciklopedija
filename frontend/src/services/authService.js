@@ -73,6 +73,25 @@ export const authService = {
   },
 
   /**
+   * Change the logged-in user's password
+   *
+   * The server ends every session of the account and answers with a new token
+   * for this one.
+   *
+   * @async
+   * @param {string} currentPassword
+   * @param {string} newPassword - At least 8 characters
+   * @throws {Error} Status 403 if the current password is wrong
+   */
+  async changePassword(currentPassword, newPassword) {
+    const response = await api.put('/auth/password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    })
+    localStorage.setItem('authToken', response.data.token)
+  },
+
+  /**
    * Register a new user account
    * 
    * Creates a new user in the system

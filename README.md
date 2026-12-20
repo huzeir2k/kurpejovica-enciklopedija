@@ -63,6 +63,7 @@ Settings are in `backend/.env`.
 | "Failed to load the main page", or "Login failed" | The backend isn't running. See why with `docker compose logs backend` |
 | "password authentication failed" | `DB_PASSWORD` or `DB_USER` was changed after the first start. The database keeps its original login, so change the setting back |
 | A file is "missing" after switching branches | `docker compose up -d --force-recreate frontend` |
+| Someone forgot their password | An admin can give them a new one: **Users**, then **Reset password** |
 | A photo is refused | Use JPEG, PNG, WebP or GIF, up to 10 MB, and at most 10 per person or article |
 
 ## Putting it online

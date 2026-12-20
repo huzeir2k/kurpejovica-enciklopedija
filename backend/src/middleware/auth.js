@@ -11,8 +11,8 @@ import { findUserById } from '../models/User.js'
 /**
  * Find the active account a token belongs to
  *
- * The account is re-read from the database on every request, so a role change or
- * deactivation applies immediately instead of when the token expires.
+ * The account is re-read from the database on every request, so a role change,
+ * new password or deactivation applies immediately instead of when the token expires.
  * @param {string} token - JWT token
  * @returns {Promise<Object>} User object
  * @throws {Error} With status 401 for any authentication failure
@@ -30,7 +30,11 @@ const userFromToken = async (token) => {
 
   const user = await findUserById(decoded.id)
   if (!user || !user.active) throw refuse('Account not found or deactivated')
-  return user
+
+  const { token_version, ...account } = user
+  // Tokens from before versions existed count as version 0
+  if ((decoded.version ?? 0) !== token_version) throw refuse('The password was changed; log in again')
+  return account
 }
 
 /** Send authentication failures as a plain 401; pass anything else on */

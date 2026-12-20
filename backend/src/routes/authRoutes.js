@@ -7,8 +7,15 @@
 import express from 'express'
 import * as authController from '../controllers/authController.js'
 import { authenticateToken, requireAdmin } from '../middleware/auth.js'
-import { limitLogins } from '../middleware/loginLimit.js'
-import { validate, loginSchema, registerSchema, updateRoleSchema } from '../validators/schemas.js'
+import { limitLogins, limitPasswordChanges } from '../middleware/loginLimit.js'
+import {
+  validate,
+  loginSchema,
+  registerSchema,
+  updateRoleSchema,
+  changePasswordSchema,
+  resetPasswordSchema,
+} from '../validators/schemas.js'
 
 const router = express.Router()
 
@@ -34,6 +41,14 @@ router.post('/logout', authController.logout)
 router.get('/me', authenticateToken, authController.getCurrentUser)
 
 /**
+ * PUT /auth/password
+ * Protected endpoint to change your own password
+ * Body: current_password, new_password
+ * Returns a new token; every other session of this account ends
+ */
+router.put('/password', authenticateToken, limitPasswordChanges, validate(changePasswordSchema), authController.changePassword)
+
+/**
  * POST /auth/register
  * Protected admin endpoint to create a user account
  * Body: email, password, name, role (optional, defaults to viewer)
@@ -52,6 +67,13 @@ router.get('/users', authenticateToken, requireAdmin, authController.getUsers)
  * Body: role
  */
 router.put('/users/:id/role', authenticateToken, requireAdmin, validate(updateRoleSchema), authController.updateRole)
+
+/**
+ * PUT /auth/users/:id/password
+ * Protected admin endpoint to give someone a new password, ending their sessions
+ * Body: password
+ */
+router.put('/users/:id/password', authenticateToken, requireAdmin, validate(resetPasswordSchema), authController.resetPassword)
 
 /**
  * DELETE /auth/users/:id

@@ -69,16 +69,33 @@ export const logout = (req, res) => {
  * Get current user info
  * GET /auth/me (requires authentication)
  */
-export const getCurrentUser = async (req, res, next) => {
+export const getCurrentUser = (req, res) => {
+  // Covers anyone who logged in before photos needed the cookie
+  setPhotoCookie(req, res, req.headers['authorization'].split(' ')[1])
+  res.json(req.user)
+}
+
+/**
+ * Change your own password
+ * PUT /auth/password (requires authentication)
+ */
+export const changePassword = async (req, res, next) => {
   try {
-    const user = await User.findUserById(req.user.id)
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' })
+    const { current_password, new_password } = req.body
+
+    // 403, not 401: the session is fine, so the client must not log out
+    const { password_hash } = await User.findUserByEmail(req.user.email)
+    if (!(await verifyPassword(current_password, password_hash))) {
+      return res.status(403).json({ error: 'The current password is wrong' })
     }
 
-    // Covers anyone who logged in before photos needed the cookie
-    setPhotoCookie(req, res, req.headers['authorization'].split(' ')[1])
-    res.json(user)
+    const user = await User.updatePassword(req.user.id, new_password)
+    await logAudit(req.user.id, 'users', user.id, 'UPDATE', null, { password: 'changed' })
+
+    // Every older token just stopped working, including this session's
+    const token = generateToken(user)
+    setPhotoCookie(req, res, token)
+    res.json({ token })
   } catch (error) {
     next(error)
   }
@@ -149,6 +166,31 @@ export const updateRole = async (req, res, next) => {
     await logAudit(req.user.id, 'users', user.id, 'UPDATE', { role: user.role }, { role: updated.role })
 
     res.json({ user: updated })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Give a user a new password (admin only)
+ * PUT /auth/users/:id/password
+ */
+export const resetPassword = async (req, res, next) => {
+  try {
+    const user = await User.findUserById(req.params.id)
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+
+    // Changing your own needs the current password
+    if (user.id === req.user.id) {
+      return res.status(400).json({ error: 'Use "Change password" for your own account' })
+    }
+
+    await User.updatePassword(user.id, req.body.password)
+    await logAudit(req.user.id, 'users', user.id, 'UPDATE', null, { password: 'changed' })
+
+    res.json({ message: 'Password changed' })
   } catch (error) {
     next(error)
   }

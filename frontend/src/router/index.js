@@ -56,6 +56,12 @@ const routes = [
     meta: { tab: 'specialPage' },
   },
   {
+    path: '/password',
+    name: 'ChangePassword',
+    component: () => import('@/pages/ChangePasswordPage.vue'),
+    meta: { tab: 'specialPage' },
+  },
+  {
     path: '/people',
     name: 'People',
     component: () => import('@/pages/PeoplePage.vue'),

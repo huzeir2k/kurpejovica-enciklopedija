@@ -18,9 +18,11 @@ Authorization: Bearer <token>
 - `POST /auth/login` - Login user; also sets the cookie that photos under `/images` need
 - `POST /auth/logout` - Clear that cookie
 - `GET /auth/me` - Get current user
+- `PUT /auth/password` - Change own password (`current_password`, `new_password`); ends other sessions and returns a new token
 - `POST /auth/register` - Create user, with optional role (admin)
 - `GET /auth/users` - List users (admin)
 - `PUT /auth/users/:id/role` - Change role (admin)
+- `PUT /auth/users/:id/password` - Set someone else's password, ending their sessions (admin)
 - `DELETE /auth/users/:id` - Deactivate user (admin)
 
 ### Family Members

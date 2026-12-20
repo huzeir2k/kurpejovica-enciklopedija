@@ -267,6 +267,7 @@ Response (200):
 - `name`: User full name
 - `role`: User role (viewer, editor, admin)
 - `active`: Account status
+- `token_version`: Goes up with every password change, ending older sessions
 - `created_at`, `updated_at`: Timestamps
 
 ### Family Members Table

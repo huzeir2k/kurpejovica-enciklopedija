@@ -10,6 +10,7 @@ import { RELATIONSHIP_TYPES } from '../utils/relationships.js'
 import { getSupportedLanguages } from '../services/languageService.js'
 
 const languageCode = Joi.string().valid(...getSupportedLanguages().map(l => l.code))
+const newPassword = Joi.string().min(8)
 const userRole = Joi.string().valid('viewer', 'editor', 'admin')
 
 // ============================================
@@ -23,13 +24,22 @@ export const loginSchema = Joi.object({
 
 export const registerSchema = Joi.object({
   email: Joi.string().email({ tlds: { allow: false } }).required(),
-  password: Joi.string().min(8).required(),
+  password: newPassword.required(),
   name: Joi.string().min(2).required(),
   role: userRole.default('viewer'),
 })
 
 export const updateRoleSchema = Joi.object({
   role: userRole.required(),
+})
+
+export const changePasswordSchema = Joi.object({
+  current_password: Joi.string().required(),
+  new_password: newPassword.required(),
+})
+
+export const resetPasswordSchema = Joi.object({
+  password: newPassword.required(),
 })
 
 // ============================================

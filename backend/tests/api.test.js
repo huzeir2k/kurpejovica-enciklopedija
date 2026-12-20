@@ -202,6 +202,71 @@ describe('password guessing', () => {
   })
 })
 
+describe('passwords', () => {
+  const change = (who, current_password, new_password) =>
+    as(who, 'put', '/api/auth/password').send({ current_password, new_password })
+  const NEW = 'a-better-one'
+
+  test('changing your own keeps this session and ends all others', async () => {
+    const cookie = await photoCookie(viewer)
+    const { body, headers } = await change(viewer, PASSWORD, NEW).expect(200)
+    const me = (token) => request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`)
+
+    expect((await me(body.token).expect(200)).body).not.toHaveProperty('token_version')
+    expect(headers['set-cookie'][0]).toContain(`photo_token=${body.token}`)
+    await as(viewer, 'get', '/api/family-members').expect(401)
+    await request(app).get('/images/none.png').set('Cookie', cookie).expect(401)
+
+    await login(viewer.email, PASSWORD).expect(401)
+    const again = await login(viewer.email, NEW).expect(200)
+    await me(again.body.token).expect(200)
+    await as(editor, 'get', '/api/family-members').expect(200)
+  })
+
+  test('changing needs the right current password and a long enough new one', async () => {
+    await as(null, 'put', '/api/auth/password').send({ current_password: PASSWORD, new_password: NEW }).expect(401)
+    await change(viewer, 'wrong-one', NEW).expect(403)
+    await change(viewer, PASSWORD, 'short').expect(400)
+    await login(viewer.email, PASSWORD).expect(200)
+  })
+
+  test('guessing the current password is stopped', async () => {
+    const made = await as(admin, 'post', '/api/auth/register')
+      .send({ email: 'left-open@test.local', password: PASSWORD, name: 'Left Open' }).expect(201)
+    // IDs restart for every test, so use one no other test has
+    await query('UPDATE users SET id = 777 WHERE id = $1', [made.body.user.id])
+    const who = { auth: `Bearer ${generateToken({ ...made.body.user, id: 777 })}` }
+    for (let i = 0; i < 10; i++) await change(who, 'wrong-one', NEW).expect(403)
+    await change(who, PASSWORD, NEW).expect(429)
+  })
+
+  test('an admin can reset someone else, which logs them out', async () => {
+    const reset = (who, id, password = NEW) => as(who, 'put', `/api/auth/users/${id}/password`).send({ password })
+    await reset(editor, viewer.id).expect(403)
+    await reset(admin, admin.id).expect(400)
+    await reset(admin, 9999).expect(404)
+    await reset(admin, viewer.id, 'short').expect(400)
+    await as(viewer, 'get', '/api/family-members').expect(200)
+
+    await reset(admin, viewer.id).expect(200)
+    await as(viewer, 'get', '/api/family-members').expect(401)
+    await login(viewer.email, PASSWORD).expect(401)
+    await login(viewer.email, NEW).expect(200)
+
+    const { rows } = await query("SELECT * FROM audit_logs WHERE table_name = 'users' AND record_id = $1", [viewer.id])
+    expect(rows).toHaveLength(1)
+    expect(JSON.stringify(rows)).not.toContain(NEW)
+    expect(rows[0].user_id).toBe(admin.id)
+  })
+
+  test('sessions from before this feature keep working until the password changes', async () => {
+    const old = { ...viewer, auth: `Bearer ${jwt.sign({ id: viewer.id, role: 'viewer' }, process.env.JWT_SECRET, { expiresIn: '7d' })}` }
+    await as(old, 'get', '/api/auth/me').expect(200)
+    await change(old, PASSWORD, NEW).expect(200)
+    await as(old, 'get', '/api/auth/me').expect(401)
+  })
+})
+
 describe('family members', () => {
   const blanks = { birth_year: null, death_year: null, birth_place: null, occupation: null, short_bio: null }
 

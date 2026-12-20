@@ -109,6 +109,7 @@ onMounted(() => languageStore.initializeLanguage())
         </button>
         <template v-if="authStore.isAuthenticated">
           <span class="user-name">{{ authStore.user.name }}</span>
+          <RouterLink to="/password">{{ t('changePassword') }}</RouterLink>
           <button type="button" class="link-button" @click="logout">{{ t('logOut') }}</button>
         </template>
       </div>

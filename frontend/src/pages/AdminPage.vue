@@ -108,6 +108,38 @@ async function deactivateUser(userId, userName) {
   }
 }
 
+/** Person being given a new password, and that password */
+const resetUser = ref(null)
+const resetPassword = ref('')
+
+/** 12 random characters, without ones that are easily confused */
+function randomPassword() {
+  const letters = 'abcdefghjkmnpqrstuvwxyz23456789' // 31: multiples up to 248 fit in a byte
+  const bytes = [...crypto.getRandomValues(new Uint8Array(64))].filter((byte) => byte < 248)
+  return bytes.slice(0, 12).map((byte) => letters[byte % 31]).join('')
+}
+
+function startReset(user) {
+  resetUser.value = user
+  resetPassword.value = randomPassword()
+  error.value = ''
+  success.value = ''
+}
+
+async function saveReset() {
+  const { id, name } = resetUser.value
+  error.value = ''
+  try {
+    await api.put(`/auth/users/${id}/password`, { password: resetPassword.value })
+    // Stays until dismissed: this is the last time the password can be seen
+    success.value = `New password for "${name}": ${resetPassword.value} (send it to them privately)`
+    resetUser.value = null
+  } catch (err) {
+    const { error: message, details } = err.response?.data || {}
+    error.value = details?.[0] || message || 'Failed to change the password'
+  }
+}
+
 /**
  * Update user role
  */
@@ -223,7 +255,23 @@ onMounted(loadUsers)
         size="medium"
       />
 
-      <div v-else-if="users.length > 0" class="users-table">
+      <form v-if="resetUser" class="form" @submit.prevent="saveReset">
+        <h3>New password for {{ resetUser.name }}</h3>
+        <p>They will be logged out everywhere and need this password to log in again.</p>
+        <FormInput
+          id="reset-password"
+          v-model:value="resetPassword"
+          label="New password (at least 8 characters)"
+          autocomplete="off"
+          required
+        />
+        <div class="form-actions">
+          <Button type="submit" variant="primary">Save password</Button>
+          <Button variant="secondary" @click="resetUser = null">Cancel</Button>
+        </div>
+      </form>
+
+      <div v-if="!loading && users.length > 0" class="users-table">
         <div class="table-header">
           <div class="col-email">Email</div>
           <div class="col-name">Name</div>
@@ -255,6 +303,14 @@ onMounted(loadUsers)
           <div class="col-actions">
             <Button
               v-if="user.active && user.id !== authStore.user.id"
+              variant="secondary"
+              size="small"
+              @click="startReset(user)"
+            >
+              Reset password
+            </Button>
+            <Button
+              v-if="user.active && user.id !== authStore.user.id"
               variant="danger"
               size="small"
               :loading="loading"
@@ -266,7 +322,7 @@ onMounted(loadUsers)
         </div>
       </div>
 
-      <div v-else class="empty-state">
+      <div v-else-if="!loading" class="empty-state">
         No users found
       </div>
     </div>
