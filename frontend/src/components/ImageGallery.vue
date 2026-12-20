@@ -28,6 +28,7 @@
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Button from '@/components/Button.vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/utils/imageUrl'
 
 const props = defineProps({
@@ -115,7 +116,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
   <div class="image-gallery">
     <!-- Empty state -->
     <div v-if="images.length === 0" class="gallery-empty">
-      <p>No images available</p>
+      <p>{{ t('noPhotos') }}</p>
     </div>
 
     <!-- Image grid -->
@@ -129,7 +130,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
         <button type="button" class="image-wrapper" @click="selectedImage = image">
           <img
             :src="imageUrl(image)"
-            :alt="image.alt_text || 'Gallery image'"
+            :alt="image.alt_text || t('photo')"
             class="gallery-image"
             :style="{ maxWidth: image.display_width || '100%' }"
           />
@@ -173,7 +174,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
     <div v-if="selectedImage" class="image-modal" @click="closeImageModal">
       <div class="modal-content" @click.stop>
         <div class="modal-header">
-          <button class="modal-close" aria-label="Close" @click="closeImageModal">×</button>
+          <button class="modal-close" :aria-label="t('close')" @click="closeImageModal">×</button>
         </div>
 
         <div class="modal-body">
@@ -182,13 +183,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
             @click="prevImage"
             :disabled="images.indexOf(selectedImage) === 0"
           >
-            ← Previous
+            ← {{ t('previous') }}
           </button>
 
           <div class="modal-image-container">
             <img
               :src="imageUrl(selectedImage)"
-              :alt="selectedImage.alt_text || 'Gallery image'"
+              :alt="selectedImage.alt_text || t('photo')"
               class="modal-image"
             />
           </div>
@@ -198,7 +199,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
             @click="nextImage"
             :disabled="images.indexOf(selectedImage) === images.length - 1"
           >
-            Next →
+            {{ t('next') }} →
           </button>
         </div>
 

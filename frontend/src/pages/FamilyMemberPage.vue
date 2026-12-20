@@ -4,6 +4,7 @@
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { t } from '@/i18n'
 import { familyService } from '@/services/familyService'
 import { articleService } from '@/services/articleService'
 import api from '@/services/api'
@@ -34,10 +35,10 @@ const years = computed(() => lifeYears(member.value))
 const family = computed(() => {
   const related = (type) => member.value.relationships.filter((r) => r.relationship_type === type)
   return [
-    { label: 'Parents', people: related('parent') },
-    { label: 'Spouse', people: related('spouse') },
-    { label: 'Children', people: related('child') },
-    { label: 'Siblings', people: related('sibling') },
+    { label: t('parents'), people: related('parent') },
+    { label: t('spouse'), people: related('spouse') },
+    { label: t('children'), people: related('child') },
+    { label: t('siblings'), people: related('sibling') },
   ].filter(({ people }) => people.length)
 })
 const otherRelatives = computed(() =>
@@ -52,16 +53,16 @@ const hasInfobox = computed(() =>
 )
 
 const extraHeadings = computed(() => [
-  ...(images.value.length > 1 ? [{ id: 'photos', text: 'Photos' }] : []),
-  ...(otherRelatives.value.length ? [{ id: 'see-also', text: 'See also' }] : []),
+  ...(images.value.length > 1 ? [{ id: 'photos', text: t('photos') }] : []),
+  ...(otherRelatives.value.length ? [{ id: 'see-also', text: t('seeAlso') }] : []),
 ])
 
 const categories = computed(() => {
   const { birth_year, death_year, birth_place, occupation } = member.value
   return [
-    birth_year && { label: `${birth_year} births`, to: { path: '/people', query: { born: birth_year } } },
-    death_year && { label: `${death_year} deaths`, to: { path: '/people', query: { died: death_year } } },
-    birth_place && { label: `People from ${birth_place}`, to: { path: '/people', query: { from: birth_place } } },
+    birth_year && { label: t('births', { value: birth_year }), to: { path: '/people', query: { born: birth_year } } },
+    death_year && { label: t('deaths', { value: death_year }), to: { path: '/people', query: { died: death_year } } },
+    birth_place && { label: t('peopleFrom', { value: birth_place }), to: { path: '/people', query: { from: birth_place } } },
     occupation && { label: occupation, to: { path: '/people', query: { occupation } } },
   ].filter(Boolean)
 })
@@ -122,12 +123,13 @@ watch(() => languageStore.currentLanguage, fetchArticle)
   <LoadingSpinner v-if="loading" />
 
   <div v-else-if="member" class="family-member-page">
-    <PageHeader :title="member.name" subtitle="From Kurpejovica Enciklopedija" />
+    <PageHeader :title="member.name" :subtitle="t('tagline')" />
 
     <p v-if="article?.is_fallback" class="hatnote fallback-note">
-      This biography has not been translated into
-      {{ languageStore.getLanguageName(languageStore.currentLanguage) }} yet.
-      Showing {{ languageStore.getLanguageName(article.language) }}.
+      {{ t('notTranslated', {
+        wanted: languageStore.getLanguageName(languageStore.currentLanguage),
+        shown: languageStore.getLanguageName(article.language),
+      }) }}
     </p>
 
     <aside v-if="hasInfobox" class="infobox">
@@ -138,9 +140,9 @@ watch(() => languageStore.currentLanguage, fetchArticle)
       </div>
       <table>
         <tbody>
-          <tr v-if="born"><th scope="row">Born</th><td>{{ born }}</td></tr>
-          <tr v-if="member.death_year"><th scope="row">Died</th><td>{{ member.death_year }}</td></tr>
-          <tr v-if="member.occupation"><th scope="row">Occupation</th><td>{{ member.occupation }}</td></tr>
+          <tr v-if="born"><th scope="row">{{ t('born') }}</th><td>{{ born }}</td></tr>
+          <tr v-if="member.death_year"><th scope="row">{{ t('died') }}</th><td>{{ member.death_year }}</td></tr>
+          <tr v-if="member.occupation"><th scope="row">{{ t('occupation') }}</th><td>{{ member.occupation }}</td></tr>
           <tr v-for="{ label, people } in family" :key="label">
             <th scope="row">{{ label }}</th>
             <td>
@@ -160,20 +162,20 @@ watch(() => languageStore.currentLanguage, fetchArticle)
           <strong>{{ member.name }}</strong>{{ years && ` (${years})` }}<template v-if="summary">{{ summaryFollowsName ? ' ' : ' – ' }}{{ summary }}</template>
         </p>
         <p v-if="!article" class="empty-state">
-          This person has no biography yet.
+          {{ t('noBiography') }}
           <RouterLink v-if="authStore.isAdmin" :to="{ path: '/admin/biographies', query: { member: member.id } }">
-            Write one
+            {{ t('writeOne') }}
           </RouterLink>
         </p>
       </template>
 
       <template v-if="images.length > 1">
-        <h2 id="photos">Photos</h2>
+        <h2 id="photos">{{ t('photos') }}</h2>
         <ImageGallery :images="images" />
       </template>
 
       <template v-if="otherRelatives.length">
-        <h2 id="see-also">See also</h2>
+        <h2 id="see-also">{{ t('seeAlso') }}</h2>
         <ul class="see-also-list">
           <li v-for="person in otherRelatives" :key="person.relationship_id">
             <RouterLink :to="`/member/${person.id}`">{{ person.name }}</RouterLink>
@@ -184,11 +186,11 @@ watch(() => languageStore.currentLanguage, fetchArticle)
     </WikiContent>
 
     <CategoryBar :categories="categories" />
-    <p class="last-edited">This page was last edited on {{ formatDate(lastEdited) }}.</p>
+    <p class="last-edited">{{ t('lastEdited', { date: formatDate(lastEdited) }) }}</p>
   </div>
 
   <template v-else>
-    <PageHeader title="Page not found" />
-    <p>Family member not found. <RouterLink to="/people">See everyone in the encyclopedia.</RouterLink></p>
+    <PageHeader :title="t('pageNotFound')" />
+    <p>{{ t('personNotFound') }} <RouterLink to="/people">{{ t('allPeople') }}</RouterLink></p>
   </template>
 </template>

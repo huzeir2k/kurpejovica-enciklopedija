@@ -19,6 +19,7 @@
 
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { language } from '@/i18n'
 import { autoDetectLanguage } from '@/utils/languageDetection'
 
 /**
@@ -52,7 +53,7 @@ export const useLanguageStore = defineStore('language', () => {
    * - Fetch articles in selected language
    * - Display family member info in selected language
    */
-  const currentLanguage = ref(localStorage.getItem('language') || 'sr')
+  const currentLanguage = language
 
   /**
    * isAutoDetected: Whether current language was auto-detected

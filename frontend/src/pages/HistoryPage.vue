@@ -4,6 +4,7 @@
  */
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { t } from '@/i18n'
 import api from '@/services/api'
 import { useLanguageStore } from '@/stores/language'
 import { formatDateTime } from '@/utils/format'
@@ -13,18 +14,6 @@ import PageHeader from '@/components/PageHeader.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 
-const FIELD_NAMES = {
-  name: 'Name',
-  birth_year: 'Birth year',
-  death_year: 'Death year',
-  birth_place: 'Birth place',
-  occupation: 'Occupation',
-  short_bio: 'Short biography',
-  title: 'Title',
-  category: 'Category',
-  content: 'Text',
-}
-
 const route = useRoute()
 const languageStore = useLanguageStore()
 
@@ -33,19 +22,18 @@ const history = ref([])
 const loading = ref(true)
 const error = ref('')
 
-/** Say in words what an entry did, after the editor's name */
+/** Say in words what an entry did */
 function describe({ subject, action, language, relative, changes }) {
-  const fields = changes.map(({ field }) => FIELD_NAMES[field].toLowerCase()).join(', ')
-  const verb = { created: 'added', updated: 'changed', deleted: 'deleted' }[action]
-
-  if (subject === 'details') return action === 'created' ? 'created the page' : `changed ${fields}`
-  if (subject === 'article') return action === 'created' ? 'created the article' : `changed ${fields}`
-  if (subject === 'translation') return `${verb} the ${languageStore.getLanguageName(language)} translation`
-  if (subject === 'relationship') {
-    const name = relative.name || 'someone since deleted'
-    return `${action === 'created' ? 'added' : 'removed'} ${name} (${relationshipLabel(relative.relationship_type)})`
+  if (action === 'updated' && ['details', 'article'].includes(subject)) {
+    const fields = changes.map(({ field }) => t(`field.${field}`)).join(', ')
+    return t('did.fields', { fields })
   }
-  return `${verb} the biography`
+  const name = relative &&
+    `${relative.name || t('deletedPerson')} (${relationshipLabel(relative.relationship_type)})`
+  return t(`did.${subject}.${action}`, {
+    name,
+    language: languageStore.getLanguageName(language),
+  })
 }
 
 onMounted(async () => {
@@ -55,7 +43,7 @@ onMounted(async () => {
     title.value = data.title
     history.value = data.history
   } catch (err) {
-    error.value = err.response?.status === 404 ? 'This page does not exist.' : 'Failed to load the history.'
+    error.value = err.response?.status === 404 ? 'historyMissing' : 'historyError'
   } finally {
     loading.value = false
   }
@@ -64,30 +52,30 @@ onMounted(async () => {
 
 <template>
   <div class="history-page">
-    <PageHeader :title="title ? `${title}: history` : 'Page history'" />
+    <PageHeader :title="title ? t('historyTitle', { title }) : t('pageHistory')" />
     <LoadingSpinner v-if="loading" />
-    <AlertMessage v-else-if="error" type="error" :message="error" :dismissible="false" />
-    <p v-else-if="!history.length" class="empty-state">No edits have been recorded for this page.</p>
+    <AlertMessage v-else-if="error" type="error" :message="t(error)" :dismissible="false" />
+    <p v-else-if="!history.length" class="empty-state">{{ t('noHistory') }}</p>
 
     <template v-else>
-      <p>Newest edits first. Photos are not part of the history.</p>
+      <p>{{ t('historyNote') }}</p>
       <ul class="history-list">
         <li v-for="entry in history" :key="entry.id">
           {{ formatDateTime(entry.created_at) }} –
-          <strong>{{ entry.user_name || 'Unknown editor' }}</strong>
+          <strong>{{ entry.user_name || t('unknownEditor') }}</strong>:
           {{ describe(entry) }}
 
           <details v-if="entry.changes.length">
-            <summary>show changes</summary>
+            <summary>{{ t('showChanges') }}</summary>
             <div v-for="{ field, before, after } in entry.changes" :key="field" class="change">
-              <h3>{{ FIELD_NAMES[field] }}</h3>
+              <h3>{{ t(`field.${field}`) }}</h3>
               <p
                 v-for="(line, i) in changedLines(String(before ?? ''), String(after ?? ''))"
                 :key="i"
                 :class="['diff-line', `diff-${line.type}`]"
               >{{ line.text }}</p>
               <details v-if="field === 'content' && entry.action === 'updated'">
-                <summary>whole text before this edit</summary>
+                <summary>{{ t('oldText') }}</summary>
                 <pre class="old-text">{{ before }}</pre>
               </details>
             </div>

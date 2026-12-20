@@ -4,6 +4,7 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { t } from '@/i18n'
 import generalArticleService from '@/services/generalArticleService'
 import PageHeader from '@/components/PageHeader.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -29,7 +30,7 @@ onMounted(async () => {
     const response = await generalArticleService.getArticles()
     articles.value = response.articles || []
   } catch {
-    error.value = 'Failed to load articles'
+    error.value = 'articlesError'
   } finally {
     loading.value = false
   }
@@ -38,16 +39,16 @@ onMounted(async () => {
 
 <template>
   <div class="articles-list-page">
-    <PageHeader :title="route.query.category ? `Category: ${route.query.category}` : 'Articles'" />
-    <p v-if="route.query.category"><RouterLink to="/articles">← All articles</RouterLink></p>
+    <PageHeader :title="route.query.category ? t('categoryTitle', { name: route.query.category }) : t('articles')" />
+    <p v-if="route.query.category"><RouterLink to="/articles">← {{ t('allArticles') }}</RouterLink></p>
 
     <LoadingSpinner v-if="loading" />
-    <AlertMessage v-else-if="error" type="error" :message="error" :dismissible="false" />
-    <p v-else-if="!items.length" class="empty-state">There are no articles here yet.</p>
+    <AlertMessage v-else-if="error" type="error" :message="t(error)" :dismissible="false" />
+    <p v-else-if="!items.length" class="empty-state">{{ t('noArticles') }}</p>
     <template v-else>
       <LetterColumns :items="items" />
       <template v-if="!route.query.category && categories.length">
-        <h2>Categories</h2>
+        <h2>{{ t('categories') }}</h2>
         <ul>
           <li v-for="category in categories" :key="category">
             <RouterLink :to="{ path: '/articles', query: { category } }">{{ category }}</RouterLink>

@@ -4,6 +4,7 @@
  */
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import { familyService } from '@/services/familyService'
 import generalArticleService from '@/services/generalArticleService'
 import { lifeYears } from '@/utils/format'
@@ -25,7 +26,7 @@ const error = ref('')
 async function search(text) {
   error.value = ''
   if (text.trim().length < 2) {
-    error.value = 'Please type at least two letters.'
+    error.value = 'searchShort'
     return
   }
 
@@ -43,7 +44,7 @@ async function search(text) {
       ...members.map((member) => ({
         to: `/member/${member.id}`,
         title: member.name,
-        note: lifeYears(member),
+        member,
         text: member.short_bio || member.occupation || '',
       })),
       ...articles
@@ -60,7 +61,7 @@ async function search(text) {
     searched.value = text
   } catch (err) {
     console.error('Search error:', err)
-    error.value = 'The search failed. Please try again.'
+    error.value = 'searchError'
   } finally {
     loading.value = false
   }
@@ -78,6 +79,9 @@ watch(
   { immediate: true }
 )
 
+/** Years of life for a person, category for an article */
+const noteFor = ({ member, note }) => (member ? lifeYears(member) : note)
+
 function submit() {
   const q = query.value.trim()
   router.push({ path: '/search', query: q ? { q } : {} })
@@ -86,22 +90,22 @@ function submit() {
 
 <template>
   <div class="search-page">
-    <PageHeader title="Search" />
+    <PageHeader :title="t('search')" />
     <form class="search-form" @submit.prevent="submit">
-      <input id="search" v-model="query" type="search" aria-label="Search text" placeholder="Name or keywords" />
-      <Button type="submit" variant="primary">Search</Button>
+      <input id="search" v-model="query" type="search" :aria-label="t('search')" :placeholder="t('searchHint')" />
+      <Button type="submit" variant="primary">{{ t('search') }}</Button>
     </form>
 
-    <LoadingSpinner v-if="loading" message="Searching..." />
-    <AlertMessage v-else-if="error" type="error" :message="error" @dismiss="error = ''" />
+    <LoadingSpinner v-if="loading" :message="t('searching')" />
+    <AlertMessage v-else-if="error" type="error" :message="t(error)" @dismiss="error = ''" />
     <template v-else-if="searched">
       <p class="results-count">
-        Found {{ results.length }} result{{ results.length === 1 ? '' : 's' }} for “{{ searched }}”
+        {{ t('resultsFor', { n: results.length, query: searched }) }}
       </p>
       <ul class="search-results">
         <li v-for="result in results" :key="result.to">
           <RouterLink :to="result.to">{{ result.title }}</RouterLink>
-          <span v-if="result.note" class="years">{{ ' ' }}({{ result.note }})</span>
+          <span v-if="noteFor(result)" class="years">{{ ' ' }}({{ noteFor(result) }})</span>
           <p>{{ result.text }}</p>
         </li>
       </ul>

@@ -2,7 +2,7 @@
  * Vue Router Configuration
  *
  * Route meta:
- * - tab: label of the page's first tab
+ * - tab: name of the page's first tab, as a key in the language files
  * - kind ('member' | 'article') and view ('read' | 'edit' | 'history'):
  *   pages with Read / Edit / View history tabs
  * - requiresAuth, requiresEdit, requiresAdmin: who may open the page
@@ -38,19 +38,19 @@ const routes = [
     path: '/',
     name: 'Home',
     component: () => import('@/pages/HomePage.vue'),
-    meta: { tab: 'Main page' },
+    meta: { tab: 'mainPage' },
   },
   {
     path: '/login',
     name: 'Login',
     component: () => import('@/pages/LoginPage.vue'),
-    meta: { tab: 'Special page' },
+    meta: { tab: 'specialPage' },
   },
   {
     path: '/people',
     name: 'People',
     component: () => import('@/pages/PeoplePage.vue'),
-    meta: { tab: 'Category' },
+    meta: { tab: 'category' },
   },
   {
     path: '/random',
@@ -62,73 +62,73 @@ const routes = [
     path: '/member/:id',
     name: 'FamilyMember',
     component: () => import('@/pages/FamilyMemberPage.vue'),
-    meta: { tab: 'Person', kind: 'member', view: 'read' },
+    meta: { tab: 'person', kind: 'member', view: 'read' },
   },
   {
     path: '/member/:id/edit',
     name: 'EditMember',
     component: () => import('@/pages/EditMemberPage.vue'),
-    meta: { tab: 'Person', kind: 'member', view: 'edit', requiresAuth: true, requiresEdit: true },
+    meta: { tab: 'person', kind: 'member', view: 'edit', requiresAuth: true, requiresEdit: true },
   },
   {
     path: '/member/:id/history',
     name: 'MemberHistory',
     component: () => import('@/pages/HistoryPage.vue'),
-    meta: { tab: 'Person', kind: 'member', view: 'history', requiresAuth: true },
+    meta: { tab: 'person', kind: 'member', view: 'history', requiresAuth: true },
   },
   {
     path: '/family',
     name: 'FamilyManagement',
     component: () => import('@/pages/FamilyManagementPage.vue'),
-    meta: { tab: 'Special page', requiresAuth: true, requiresEdit: true },
+    meta: { tab: 'specialPage', requiresAuth: true, requiresEdit: true },
   },
   {
     path: '/search',
     name: 'Search',
     component: () => import('@/pages/SearchPage.vue'),
-    meta: { tab: 'Special page' },
+    meta: { tab: 'specialPage' },
   },
   {
     path: '/admin',
     name: 'Admin',
     component: () => import('@/pages/AdminPage.vue'),
-    meta: { tab: 'Special page', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/articles',
     name: 'ArticlesList',
     component: () => import('@/pages/ArticlesListPage.vue'),
-    meta: { tab: 'Category' },
+    meta: { tab: 'category' },
   },
   {
     path: '/articles/:id',
     name: 'Article',
     component: () => import('@/pages/ArticlePage.vue'),
-    meta: { tab: 'Article', kind: 'article', view: 'read' },
+    meta: { tab: 'article', kind: 'article', view: 'read' },
   },
   {
     path: '/articles/:id/edit',
     name: 'EditArticle',
     component: () => import('@/pages/ArticlePage.vue'),
-    meta: { tab: 'Article', kind: 'article', view: 'edit', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'article', kind: 'article', view: 'edit', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/articles/:id/history',
     name: 'ArticleHistory',
     component: () => import('@/pages/HistoryPage.vue'),
-    meta: { tab: 'Article', kind: 'article', view: 'history', requiresAuth: true },
+    meta: { tab: 'article', kind: 'article', view: 'history', requiresAuth: true },
   },
   {
     path: '/admin/articles',
     name: 'AdminArticles',
     component: () => import('@/pages/AdminArticlePage.vue'),
-    meta: { tab: 'Special page', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/biographies',
     name: 'AdminBiographies',
     component: () => import('@/pages/ArticleEditorPage.vue'),
-    meta: { tab: 'Special page', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
   },
 ]
 

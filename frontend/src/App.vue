@@ -4,6 +4,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLanguageStore } from '@/stores/language'
 import { useThemeStore } from '@/stores/theme'
@@ -24,9 +25,9 @@ const views = computed(() => {
   const base = `/${kind === 'member' ? 'member' : 'articles'}/${route.params.id}`
   const mayEdit = kind === 'member' ? authStore.canEdit : authStore.isAdmin
   return [
-    { label: 'Read', to: base, active: view === 'read', show: true },
-    { label: 'Edit', to: `${base}/edit`, active: view === 'edit', show: mayEdit },
-    { label: 'View history', to: `${base}/history`, active: view === 'history', show: authStore.isAuthenticated },
+    { label: t('read'), to: base, active: view === 'read', show: true },
+    { label: t('edit'), to: `${base}/edit`, active: view === 'edit', show: mayEdit },
+    { label: t('viewHistory'), to: `${base}/history`, active: view === 'history', show: authStore.isAuthenticated },
   ].filter((tab) => tab.show)
 })
 
@@ -60,7 +61,7 @@ onMounted(async () => {
 
 <template>
   <div class="app">
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content">{{ t('skipToContent') }}</a>
 
     <div class="sidebar">
       <RouterLink to="/" class="logo">
@@ -68,31 +69,31 @@ onMounted(async () => {
         <span>Kurpejovica <small>Enciklopedija</small></span>
       </RouterLink>
       <button type="button" class="menu-toggle" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-        Menu
+        {{ t('menu') }}
       </button>
 
-      <nav :class="{ open: menuOpen }" aria-label="Site">
-        <h2>Navigation</h2>
+      <nav :class="{ open: menuOpen }" :aria-label="t('navigation')">
+        <h2>{{ t('navigation') }}</h2>
         <ul>
-          <li><RouterLink to="/">Main page</RouterLink></li>
-          <li><RouterLink to="/people">People</RouterLink></li>
-          <li><RouterLink to="/articles">Articles</RouterLink></li>
-          <li><RouterLink to="/random">Random page</RouterLink></li>
+          <li><RouterLink to="/">{{ t('mainPage') }}</RouterLink></li>
+          <li><RouterLink to="/people">{{ t('people') }}</RouterLink></li>
+          <li><RouterLink to="/articles">{{ t('articles') }}</RouterLink></li>
+          <li><RouterLink to="/random">{{ t('randomPage') }}</RouterLink></li>
         </ul>
 
         <template v-if="authStore.canEdit">
-          <h2>Tools</h2>
+          <h2>{{ t('tools') }}</h2>
           <ul>
-            <li><RouterLink to="/family">Family management</RouterLink></li>
+            <li><RouterLink to="/family">{{ t('familyManagement') }}</RouterLink></li>
             <template v-if="authStore.isAdmin">
-              <li><RouterLink to="/admin/biographies">Biographies</RouterLink></li>
-              <li><RouterLink to="/admin/articles">Manage articles</RouterLink></li>
-              <li><RouterLink to="/admin">Users</RouterLink></li>
+              <li><RouterLink to="/admin/biographies">{{ t('biographies') }}</RouterLink></li>
+              <li><RouterLink to="/admin/articles">{{ t('manageArticles') }}</RouterLink></li>
+              <li><RouterLink to="/admin">{{ t('users') }}</RouterLink></li>
             </template>
           </ul>
         </template>
 
-        <h2>Languages</h2>
+        <h2>{{ t('languages') }}</h2>
         <ul class="languages">
           <li v-for="lang in languageStore.getAvailableLanguages()" :key="lang.code">
             <button
@@ -110,19 +111,19 @@ onMounted(async () => {
     <header class="site-header">
       <div class="personal-links">
         <button type="button" class="link-button theme-toggle" @click="themeStore.toggle()">
-          {{ themeStore.isDark ? 'Light mode' : 'Dark mode' }}
+          {{ t(themeStore.isDark ? 'lightMode' : 'darkMode') }}
         </button>
         <template v-if="authStore.isAuthenticated">
           <span class="user-name">{{ authStore.user.name }}</span>
-          <button type="button" class="link-button" @click="logout">Log out</button>
+          <button type="button" class="link-button" @click="logout">{{ t('logOut') }}</button>
         </template>
-        <RouterLink v-else to="/login">Log in</RouterLink>
+        <RouterLink v-else to="/login">{{ t('logIn') }}</RouterLink>
       </div>
 
       <div class="header-bar">
         <ul class="page-tabs">
           <li class="active">
-            <RouterLink :to="pageLink">{{ route.meta.tab }}</RouterLink>
+            <RouterLink :to="pageLink">{{ t(route.meta.tab) }}</RouterLink>
           </li>
         </ul>
         <ul class="page-tabs page-views">
@@ -131,8 +132,8 @@ onMounted(async () => {
           </li>
         </ul>
         <form class="site-search" role="search" @submit.prevent="search">
-          <input v-model="searchText" type="search" aria-label="Search" placeholder="Search Kurpejovica" />
-          <button type="submit">Search</button>
+          <input v-model="searchText" type="search" :aria-label="t('search')" :placeholder="t('searchSite')" />
+          <button type="submit">{{ t('search') }}</button>
         </form>
       </div>
     </header>
@@ -143,7 +144,7 @@ onMounted(async () => {
     </main>
 
     <footer class="footer">
-      Kurpejovica Enciklopedija, the family encyclopedia.
+      {{ t('footer') }}
     </footer>
   </div>
 </template>

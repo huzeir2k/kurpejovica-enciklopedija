@@ -3,7 +3,8 @@
 A family encyclopedia that looks and works like a classic wiki: a page for every person,
 with their biography, photos and relatives, plus general articles about the family.
 
-- Biographies in up to 9 languages, with references and page history
+- Available in 9 languages; biographies can be translated too
+- References and page history
 - Anyone can read; only people with an account can edit
 - Light and dark mode, on computers and phones
 

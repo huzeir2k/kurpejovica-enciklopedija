@@ -4,6 +4,7 @@
  */
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import api from '@/services/api'
 import { formatDate } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
@@ -101,8 +102,8 @@ onMounted(async () => {
   <LoadingSpinner v-if="loading" />
 
   <template v-else-if="!article">
-    <PageHeader title="Page not found" />
-    <p>Article not found. <RouterLink to="/articles">See all articles.</RouterLink></p>
+    <PageHeader :title="t('pageNotFound')" />
+    <p>{{ t('articleNotFound') }} <RouterLink to="/articles">{{ t('allArticles') }}</RouterLink></p>
   </template>
 
   <div v-else-if="isEditing" class="article-edit">
@@ -137,17 +138,17 @@ onMounted(async () => {
   </div>
 
   <div v-else class="article-page">
-    <PageHeader :title="article.title" subtitle="From Kurpejovica Enciklopedija" />
+    <PageHeader :title="article.title" :subtitle="t('tagline')" />
     <WikiContent
       :source="article.content"
-      :extra-headings="images.length ? [{ id: 'photos', text: 'Photos' }] : []"
+      :extra-headings="images.length ? [{ id: 'photos', text: t('photos') }] : []"
     >
       <template v-if="images.length">
-        <h2 id="photos">Photos</h2>
+        <h2 id="photos">{{ t('photos') }}</h2>
         <ImageGallery :images="images" />
       </template>
     </WikiContent>
     <CategoryBar :categories="categories" />
-    <p class="last-edited">This page was last edited on {{ formatDate(article.updated_at) }}.</p>
+    <p class="last-edited">{{ t('lastEdited', { date: formatDate(article.updated_at) }) }}</p>
   </div>
 </template>

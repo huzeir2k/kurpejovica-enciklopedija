@@ -1,8 +1,10 @@
 <script setup>
+import { t } from '@/i18n'
+
 defineProps({
   message: {
     type: String,
-    default: 'Loading...',
+    default: '',
   },
   size: {
     type: String,
@@ -14,7 +16,7 @@ defineProps({
 
 <template>
   <div :class="['loading-container', `size-${size}`]">
-    <p>{{ message }}</p>
+    <p>{{ message || t('loading') }}</p>
   </div>
 </template>
 

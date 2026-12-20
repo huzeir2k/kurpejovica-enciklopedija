@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { t } from '@/i18n'
 import { familyService } from '@/services/familyService'
 import { lifeYears } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
@@ -13,9 +14,9 @@ import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import LetterColumns from '@/components/LetterColumns.vue'
 
 const CATEGORIES = {
-  born: { field: 'birth_year', title: (value) => `${value} births` },
-  died: { field: 'death_year', title: (value) => `${value} deaths` },
-  from: { field: 'birth_place', title: (value) => `People from ${value}` },
+  born: { field: 'birth_year', title: (value) => t('births', { value }) },
+  died: { field: 'death_year', title: (value) => t('deaths', { value }) },
+  from: { field: 'birth_place', title: (value) => t('peopleFrom', { value }) },
   occupation: { field: 'occupation', title: (value) => value },
 }
 
@@ -28,7 +29,9 @@ const category = computed(() => {
   const key = Object.keys(CATEGORIES).find((name) => route.query[name])
   return key && { ...CATEGORIES[key], value: route.query[key] }
 })
-const title = computed(() => (category.value ? `Category: ${category.value.title(category.value.value)}` : 'People'))
+const title = computed(() => (category.value
+    ? t('categoryTitle', { name: category.value.title(category.value.value) })
+    : t('people')))
 
 const items = computed(() =>
   members.value
@@ -47,7 +50,7 @@ onMounted(async () => {
     members.value = response.members || []
   } catch (err) {
     console.error('Error loading people:', err)
-    error.value = 'Failed to load the list of people'
+    error.value = 'peopleError'
   } finally {
     loading.value = false
   }
@@ -57,13 +60,13 @@ onMounted(async () => {
 <template>
   <div class="people-page">
     <PageHeader :title="title" />
-    <p v-if="category"><RouterLink to="/people">← Everyone in the encyclopedia</RouterLink></p>
+    <p v-if="category"><RouterLink to="/people">← {{ t('allPeople') }}</RouterLink></p>
 
     <LoadingSpinner v-if="loading" />
-    <AlertMessage v-else-if="error" type="error" :message="error" :dismissible="false" />
-    <p v-else-if="!items.length" class="empty-state">There is nobody here yet.</p>
+    <AlertMessage v-else-if="error" type="error" :message="t(error)" :dismissible="false" />
+    <p v-else-if="!items.length" class="empty-state">{{ t('noPeople') }}</p>
     <template v-else>
-      <p>{{ items.length === 1 ? 'There is 1 person' : `There are ${items.length} people` }} in this list.</p>
+      <p>{{ t('inList', { count: t('peopleCount', { n: items.length }) }) }}</p>
       <LetterColumns :items="items" />
     </template>
   </div>

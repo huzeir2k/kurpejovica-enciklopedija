@@ -50,6 +50,7 @@
 import { ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FormInput from '@/components/FormInput.vue'
 import Button from '@/components/Button.vue'
@@ -191,7 +192,7 @@ async function handleLogin() {
   } catch (err) {
     // Login failed - show error message to user
     // Try to use API error message, fallback to generic message
-    error.value = err.response?.data?.error || 'Login failed'
+    error.value = { 401: 'wrongLogin', 403: 'accountOff' }[err.response?.status] || 'loginError'
   } finally {
     // Always re-enable form, even if login failed
     loading.value = false
@@ -201,7 +202,7 @@ async function handleLogin() {
 
 <template>
   <div class="login-page">
-    <PageHeader title="Log in" />
+    <PageHeader :title="t('logIn')" />
     <!-- Login Form Container -->
     <div class="login-box">
 
@@ -213,7 +214,7 @@ async function handleLogin() {
       <AlertMessage
         v-if="error"
         type="error"
-        :message="error"
+        :message="t(error)"
         @dismiss="error = ''"
       />
 
@@ -230,7 +231,7 @@ async function handleLogin() {
         -->
         <FormInput
           id="email"
-          label="Email"
+          :label="t('email')"
           type="email"
           :value="email"
           placeholder="your@email.com"
@@ -246,7 +247,7 @@ async function handleLogin() {
         -->
         <FormInput
           id="password"
-          label="Password"
+          :label="t('password')"
           type="password"
           :value="password"
           placeholder="••••••••"
@@ -269,7 +270,7 @@ async function handleLogin() {
           size="large"
           :loading="loading"
         >
-          {{ loading ? 'Logging in...' : 'Log in' }}
+          {{ t(loading ? 'loggingIn' : 'logIn') }}
         </Button>
       </form>
 
@@ -278,7 +279,7 @@ async function handleLogin() {
            - Links to admin contact if needed
       -->
       <p class="info-text">
-        Contact an administrator to request an account.
+        {{ t('askAdmin') }}
       </p>
     </div>
   </div>

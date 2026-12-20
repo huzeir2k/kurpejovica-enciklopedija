@@ -3,6 +3,7 @@
  * Main page: a welcome, then panels leading into the encyclopedia
  */
 import { computed, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import api from '@/services/api'
 import { familyService } from '@/services/familyService'
 import generalArticleService from '@/services/generalArticleService'
@@ -55,7 +56,7 @@ onMounted(async () => {
     featuredArticle.value = pickRandom(articles.value)
   } catch (err) {
     console.error('Error loading main page:', err)
-    error.value = 'Failed to load the main page. Please try again.'
+    error.value = 'homeError'
   } finally {
     loading.value = false
   }
@@ -73,21 +74,20 @@ onMounted(async () => {
 <template>
   <div class="home-page">
     <div class="welcome">
-      <PageHeader title="Welcome to Kurpejovica Enciklopedija" />
+      <PageHeader :title="t('welcome')" />
       <p>
-        The family encyclopedia, with
-        <RouterLink to="/people">{{ members.length }} {{ members.length === 1 ? 'person' : 'people' }}</RouterLink>
-        and
-        <RouterLink to="/articles">{{ articles.length }} {{ articles.length === 1 ? 'article' : 'articles' }}</RouterLink>.
+        {{ t('intro') }}:
+        <RouterLink to="/people">{{ t('peopleCount', { n: members.length }) }}</RouterLink> ·
+        <RouterLink to="/articles">{{ t('articleCount', { n: articles.length }) }}</RouterLink>
       </p>
     </div>
 
     <LoadingSpinner v-if="loading" />
-    <AlertMessage v-else-if="error" type="error" :message="error" :dismissible="false" />
+    <AlertMessage v-else-if="error" type="error" :message="t(error)" :dismissible="false" />
 
     <div v-else class="panels">
       <section class="panel">
-        <h2>Featured person</h2>
+        <h2>{{ t('featuredPerson') }}</h2>
         <div class="panel-body">
           <template v-if="featuredPerson">
             <img
@@ -102,13 +102,13 @@ onMounted(async () => {
             </p>
             <p>{{ excerpt(featuredPerson.short_bio || featuredPerson.occupation, 500) }}</p>
           </template>
-          <p v-else class="empty-state">Nobody has been added yet.</p>
-          <p class="panel-more"><RouterLink to="/people">All people</RouterLink></p>
+          <p v-else class="empty-state">{{ t('noPeople') }}</p>
+          <p class="panel-more"><RouterLink to="/people">{{ t('allPeople') }}</RouterLink></p>
         </div>
       </section>
 
       <section class="panel">
-        <h2>Recent changes</h2>
+        <h2>{{ t('recentChanges') }}</h2>
         <div class="panel-body">
           <ul v-if="recent.length">
             <li v-for="page in recent" :key="page.to">
@@ -116,24 +116,24 @@ onMounted(async () => {
               <span class="years">{{ ' ' }}({{ formatDate(page.date) }})</span>
             </li>
           </ul>
-          <p v-else class="empty-state">Nothing has been written yet.</p>
+          <p v-else class="empty-state">{{ t('nothingWritten') }}</p>
         </div>
       </section>
 
       <section class="panel">
-        <h2>From the articles</h2>
+        <h2>{{ t('fromArticles') }}</h2>
         <div class="panel-body">
           <template v-if="featuredArticle">
             <p><strong><RouterLink :to="`/articles/${featuredArticle.id}`">{{ featuredArticle.title }}</RouterLink></strong></p>
             <p>{{ excerpt(featuredArticle.content, 500) }}</p>
           </template>
-          <p v-else class="empty-state">No articles have been written yet.</p>
-          <p class="panel-more"><RouterLink to="/articles">All articles</RouterLink></p>
+          <p v-else class="empty-state">{{ t('noArticles') }}</p>
+          <p class="panel-more"><RouterLink to="/articles">{{ t('allArticles') }}</RouterLink></p>
         </div>
       </section>
 
       <section class="panel">
-        <h2>People by year of birth</h2>
+        <h2>{{ t('byBirthYear') }}</h2>
         <div class="panel-body">
           <p v-if="years.length">
             <template v-for="([year, count], i) in years" :key="year">
@@ -141,7 +141,7 @@ onMounted(async () => {
               <span v-if="count > 1" class="years">{{ ' ' }}({{ count }})</span>
             </template>
           </p>
-          <p v-else class="empty-state">No years of birth have been added yet.</p>
+          <p v-else class="empty-state">{{ t('noBirthYears') }}</p>
         </div>
       </section>
     </div>

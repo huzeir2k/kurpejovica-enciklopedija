@@ -1,4 +1,6 @@
 <script setup>
+import { t } from '@/i18n'
+
 /**
  * Links to the categories a page belongs to: [{ label, to }]
  */
@@ -12,7 +14,7 @@ defineProps({
 
 <template>
   <div v-if="categories.length" class="categories">
-    <strong>{{ categories.length === 1 ? 'Category' : 'Categories' }}:</strong>{{ ' ' }}
+    <strong>{{ t(categories.length === 1 ? 'category' : 'categories') }}:</strong>{{ ' ' }}
     <RouterLink v-for="category in categories" :key="category.label" :to="category.to">{{ category.label }}</RouterLink>
   </div>
 </template>

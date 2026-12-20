@@ -1,11 +1,18 @@
+import { locale, t } from '@/i18n'
+
 /** Format a date as "19 December 2026" */
 export function formatDate(value) {
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = new Date(value)
+  // Some browsers lack some languages (Chrome has no Albanian) and would use English month names
+  if (!Intl.DateTimeFormat.supportedLocalesOf(locale()).length) {
+    return [date.getDate(), date.getMonth() + 1, date.getFullYear()].join('.')
+  }
+  return date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /** Format a date and time as "14:05, 19 December 2026" */
 export function formatDateTime(value) {
-  const time = new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const time = new Date(value).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
   return `${time}, ${formatDate(value)}`
 }
 
@@ -15,7 +22,7 @@ export function formatDateTime(value) {
  */
 export function lifeYears({ birth_year: born, death_year: died }) {
   if (born && died) return `${born}–${died}`
-  if (born) return `born ${born}`
-  if (died) return `died ${died}`
+  if (born) return t('yearsBorn', { year: born })
+  if (died) return t('yearsDied', { year: died })
   return ''
 }
