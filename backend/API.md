@@ -6,6 +6,7 @@ http://localhost:3000/api
 ```
 
 ## Authentication
+Everything except `POST /auth/login` and `POST /auth/logout` needs a login, including reading.
 Include JWT token in Authorization header:
 ```
 Authorization: Bearer <token>
@@ -14,7 +15,8 @@ Authorization: Bearer <token>
 ## Endpoints Summary
 
 ### Auth
-- `POST /auth/login` - Login user
+- `POST /auth/login` - Login user; also sets the cookie that photos under `/images` need
+- `POST /auth/logout` - Clear that cookie
 - `GET /auth/me` - Get current user
 - `POST /auth/register` - Create user, with optional role (admin)
 - `GET /auth/users` - List users (admin)
@@ -25,7 +27,7 @@ Authorization: Bearer <token>
 - `GET /family-members` - List all (filters: name, birth_year)
 - `GET /family-members/search?q=query` - Search
 - `GET /family-members/:id` - Get single
-- `GET /family-members/:id/history` - Edit history of the page (logged in)
+- `GET /family-members/:id/history` - Edit history of the page
 - `GET /family-members/:id/tree` - Get family tree
 - `POST /family-members` - Create (editor+)
 - `PUT /family-members/:id` - Update (editor+)
@@ -69,4 +71,5 @@ Authorization: Bearer <token>
 - 403 Forbidden
 - 404 Not Found
 - 409 Conflict
+- 429 Too Many Requests (failed logins)
 - 500 Internal Server Error

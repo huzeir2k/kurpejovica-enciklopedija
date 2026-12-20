@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'E-posta veya parola hatalı',
   accountOff: 'Bu hesap devre dışı bırakıldı',
   loginError: 'Oturum açılamadı. Lütfen tekrar deneyin.',
+  tooManyLogins: 'Çok fazla başarısız deneme. Lütfen 15 dakika sonra tekrar deneyin.',
   historyTitle: '{title}: geçmiş',
   pageHistory: 'Sayfa geçmişi',
   historyNote: 'En yeni düzenlemeler önce gelir. Fotoğraflar geçmişte yer almaz.',

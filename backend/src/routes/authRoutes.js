@@ -7,6 +7,7 @@
 import express from 'express'
 import * as authController from '../controllers/authController.js'
 import { authenticateToken, requireAdmin } from '../middleware/auth.js'
+import { limitLogins } from '../middleware/loginLimit.js'
 import { validate, loginSchema, registerSchema, updateRoleSchema } from '../validators/schemas.js'
 
 const router = express.Router()
@@ -15,8 +16,15 @@ const router = express.Router()
  * POST /auth/login
  * Public endpoint for user login
  * Returns JWT token if credentials are valid
+ * Responds 429 after too many failed attempts
  */
-router.post('/login', validate(loginSchema), authController.login)
+router.post('/login', limitLogins, validate(loginSchema), authController.login)
+
+/**
+ * POST /auth/logout
+ * Public endpoint that ends access to the photos on this device
+ */
+router.post('/logout', authController.logout)
 
 /**
  * GET /auth/me

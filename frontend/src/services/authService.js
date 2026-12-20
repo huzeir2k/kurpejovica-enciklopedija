@@ -53,8 +53,8 @@ export const authService = {
   /**
    * Logout current user
    * 
-   * Clears the JWT token from localStorage
-   * Frontend automatically redirects to login on next API 401 error
+   * Clears the JWT token from localStorage, and asks the server to clear the
+   * cookie that photos are loaded with
    * 
    * @returns {void}
    * 
@@ -64,6 +64,12 @@ export const authService = {
    */
   async logout() {
     localStorage.removeItem('authToken')
+    try {
+      await api.post('/auth/logout')
+    } catch (error) {
+      // Offline: the cookie expires by itself
+      console.warn('Could not clear photo access:', error.message)
+    }
   },
 
   /**

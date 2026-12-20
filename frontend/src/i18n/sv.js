@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'Fel e-post eller lösenord',
   accountOff: 'Det här kontot är avstängt',
   loginError: 'Inloggningen misslyckades. Försök igen.',
+  tooManyLogins: 'För många misslyckade försök. Försök igen om 15 minuter.',
   historyTitle: '{title}: historik',
   pageHistory: 'Sidhistorik',
   historyNote: 'Senaste ändringarna först. Foton ingår inte i historiken.',

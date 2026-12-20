@@ -19,7 +19,7 @@ echo ""
 echo "Checking prerequisites..."
 
 if ! command -v node &> /dev/null; then
-    echo "❌ Node.js is not installed. Please install Node.js 20.19+ or 22.12+"
+    echo "❌ Node.js is not installed. Please install Node.js 24"
     exit 1
 fi
 

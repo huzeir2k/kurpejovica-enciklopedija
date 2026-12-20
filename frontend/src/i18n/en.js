@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'Invalid email or password',
   accountOff: 'This account has been deactivated',
   loginError: 'Login failed. Please try again.',
+  tooManyLogins: 'Too many failed attempts. Please try again in 15 minutes.',
   historyTitle: '{title}: history',
   pageHistory: 'Page history',
   historyNote: 'Newest edits first. Photos are not part of the history.',

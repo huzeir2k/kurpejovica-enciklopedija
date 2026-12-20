@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'Email ose fjalëkalim i gabuar',
   accountOff: 'Kjo llogari është çaktivizuar',
   loginError: 'Hyrja dështoi. Provoni përsëri.',
+  tooManyLogins: 'Shumë përpjekje të dështuara. Provoni përsëri pas 15 minutash.',
   historyTitle: '{title}: historiku',
   pageHistory: 'Historiku i faqes',
   historyNote: 'Ndryshimet më të reja të parat. Fotografitë nuk janë pjesë e historikut.',

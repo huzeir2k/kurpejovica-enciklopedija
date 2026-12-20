@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'Correo electrónico o contraseña incorrectos',
   accountOff: 'Esta cuenta ha sido desactivada',
   loginError: 'No se pudo iniciar sesión. Inténtelo de nuevo.',
+  tooManyLogins: 'Demasiados intentos fallidos. Inténtelo de nuevo en 15 minutos.',
   historyTitle: '{title}: historial',
   pageHistory: 'Historial de la página',
   historyNote: 'Primero los cambios más recientes. Las fotos no forman parte del historial.',

@@ -6,6 +6,7 @@ import request from 'supertest'
 import app from '../src/app.js'
 import { query } from '../src/database/db.js'
 import { uploadDir } from '../src/routes/imageRoutes.js'
+import { generateToken } from '../src/utils/jwt.js'
 import { RELATIONSHIP_TYPES, inverseRelationship } from '../src/utils/relationships.js'
 import { resetDatabase, closeDatabase, PASSWORD } from './setup.js'
 
@@ -18,6 +19,10 @@ const as = (who, method, url) => {
   const req = request(app)[method](url)
   return who ? req.set('Authorization', who.auth) : req
 }
+const login = (email, password, ip = '203.0.113.1') =>
+  request(app).post('/api/auth/login').set('X-Forwarded-For', ip).send({ email, password })
+const photoCookie = async (who) =>
+  (await login(who.email, PASSWORD).expect(200)).headers['set-cookie'][0].split(';')[0]
 const newMember = async (name) =>
   (await as(editor, 'post', '/api/family-members').send({ name }).expect(201)).body
 const relate = (a, b, type) =>
@@ -36,7 +41,7 @@ describe('general article sorting', () => {
     }
   })
   const titles = async (params) => {
-    const res = await request(app).get('/api/general-articles').query(params).expect(200)
+    const res = await as(viewer, 'get', '/api/general-articles').query(params).expect(200)
     return res.body.articles.map(a => a.title).join('')
   }
 
@@ -125,6 +130,78 @@ describe('accounts', () => {
   })
 })
 
+describe('family only', () => {
+  /** Every method and path the API answers, read from the app itself */
+  const endpoints = app._router.stack
+    .filter(layer => layer.name === 'router')
+    .flatMap(({ regexp, handle }) => {
+      const base = regexp.source.replace(/\\\/\?\(\?=.*$/, '').replace(/[\\^]/g, '')
+      return handle.stack.flatMap(({ route }) =>
+        Object.keys(route.methods).map(method => [method, base + route.path.replace(/:\w+/g, '1')]))
+    })
+  const open = ['/api/auth/login', '/api/auth/logout']
+
+  test('only logging in and out works without an account', async () => {
+    expect(endpoints.length).toBeGreaterThan(30)
+    for (const [method, url] of endpoints.filter(([, url]) => !open.includes(url))) {
+      const { status } = await request(app)[method](url)
+      expect([method, url, status]).toEqual([method, url, 401])
+    }
+  })
+
+  test('photos need the cookie set by logging in, and it opens nothing else', async () => {
+    const file = path.join(uploadDir, 'private-test.png')
+    fs.writeFileSync(file, 'x')
+    const photo = (cookie) => request(app).get('/images/private-test.png').set('Cookie', cookie)
+    try {
+      await photo('').expect(401)
+      await photo('photo_token=garbage').expect(401)
+      await request(app).get('/images/no-such-photo.png').expect(401)
+
+      const cookie = await photoCookie(viewer)
+      await photo(`other=1; ${cookie}`).expect(200).expect('Cache-Control', 'private, no-cache')
+      await request(app).get('/api/family-members').set('Cookie', cookie).expect(401)
+
+      await as(admin, 'delete', `/api/auth/users/${viewer.id}`).expect(200)
+      await photo(cookie).expect(401)
+    } finally {
+      fs.unlinkSync(file)
+    }
+  })
+
+  test('the cookie is locked down, renewed by a session check and cleared by logging out', async () => {
+    const plain = (await login(viewer.email, PASSWORD).expect(200)).headers['set-cookie'][0]
+    expect(plain).toMatch(/Path=\/images;.*HttpOnly; SameSite=Lax$/)
+    const secure = await login(viewer.email, PASSWORD).set('X-Forwarded-Proto', 'https').expect(200)
+    expect(secure.headers['set-cookie'][0]).toMatch(/; Secure/)
+
+    const token = generateToken(viewer)
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`).expect(200)
+    expect(me.headers['set-cookie'][0]).toContain(`photo_token=${token}`)
+
+    const out = await request(app).post('/api/auth/logout').expect(204)
+    expect(out.headers['set-cookie'][0]).toMatch(/^photo_token=; Path=\/images; Expires=Thu, 01 Jan 1970/)
+  })
+})
+
+describe('password guessing', () => {
+  test('is stopped per connection, without counting successful logins', async () => {
+    const ip = '203.0.113.50'
+    for (let i = 0; i < 25; i++) await login(viewer.email, PASSWORD, ip).expect(200)
+    for (let i = 0; i < 20; i++) await login(`guess${i}@test.local`, 'wrong-one', ip).expect(401)
+    await login(viewer.email, PASSWORD, ip).expect(429)
+    await login(viewer.email, PASSWORD, '203.0.113.51').expect(200)
+  })
+
+  test('is stopped per account when spread over many connections', async () => {
+    const email = 'target@test.local'
+    await as(admin, 'post', '/api/auth/register').send({ email, password: PASSWORD, name: 'Target' }).expect(201)
+    for (let i = 0; i < 50; i++) await login('Target@test.local', 'wrong-one', `198.51.100.${i}`).expect(401)
+    await login(email, PASSWORD, '198.51.100.200').expect(429)
+    await login(viewer.email, PASSWORD, '198.51.100.200').expect(200)
+  })
+})
+
 describe('family members', () => {
   const blanks = { birth_year: null, death_year: null, birth_place: null, occupation: null, short_bio: null }
 
@@ -138,13 +215,13 @@ describe('family members', () => {
   test('viewers cannot write, and bad input is rejected', async () => {
     await as(viewer, 'post', '/api/family-members').send({ name: 'Nope' }).expect(403)
     await as(editor, 'post', '/api/family-members').send({ name: null }).expect(400)
-    await request(app).get('/api/family-members/abc').expect(400)
+    await as(viewer, 'get', '/api/family-members/abc').expect(400)
   })
 })
 
 describe('relationships', () => {
   const seenFrom = async (person) => {
-    const { body } = await request(app).get(`/api/family-members/${person.id}`).expect(200)
+    const { body } = await as(viewer, 'get', `/api/family-members/${person.id}`).expect(200)
     return Object.fromEntries(body.relationships.map(r => [r.name, r.relationship_type]))
   }
 
@@ -161,8 +238,8 @@ describe('relationships', () => {
     const father = await newMember('Hamza')
     const son = await newMember('Abid')
     await relate(father, son, 'parent').expect(201)
-    const sonTree = (await request(app).get(`/api/family-members/${son.id}/tree`)).body
-    const fatherTree = (await request(app).get(`/api/family-members/${father.id}/tree`)).body
+    const sonTree = (await as(viewer, 'get', `/api/family-members/${son.id}/tree`)).body
+    const fatherTree = (await as(viewer, 'get', `/api/family-members/${father.id}/tree`)).body
     expect(sonTree.parents.map(p => p.name)).toEqual(['Hamza'])
     expect(sonTree.children).toEqual([])
     expect(fatherTree.children.map(p => p.name)).toEqual(['Abid'])
@@ -174,7 +251,7 @@ describe('relationships', () => {
     const cousin = await newMember('Cousin')
     await newMember('Stranger')
     await relate(a, cousin, 'cousin').expect(201)
-    const { body } = await request(app).get(`/api/family-members/${a.id}/tree`).expect(200)
+    const { body } = await as(viewer, 'get', `/api/family-members/${a.id}/tree`).expect(200)
     expect(body.relatives.map(r => r.name)).toEqual(['Cousin'])
   })
 
@@ -212,7 +289,7 @@ describe('relationships', () => {
       `INSERT INTO family_relationships (member_id, related_member_id, relationship_type)
        VALUES ($1, $2, 'uncle'), ($2, $1, 'nephew'), ($1, $2, 'uncle'), ($1, $2, 'cousin'), ($1, $3, 'uncle')`,
       [a.id, b.id, c.id])
-    const { relationships } = (await request(app).get(`/api/family-members/${b.id}`)).body
+    const { relationships } = (await as(viewer, 'get', `/api/family-members/${b.id}`)).body
     const uncle = relationships.find(r => r.relationship_type === 'uncle')
     await as(editor, 'delete', `/api/family-members/${b.id}/relationships/${uncle.relationship_id}`).expect(200)
     expect(await seenFrom(b)).toEqual({ 'Person A': 'cousin' })
@@ -239,7 +316,7 @@ describe('relationships', () => {
     await query(
       `INSERT INTO family_relationships (member_id, related_member_id, relationship_type)
        VALUES ($1, $2, 'parent'), ($2, $1, 'child'), ($1, $2, 'parent')`, [a.id, b.id])
-    const { body } = await request(app).get(`/api/family-members/${a.id}`)
+    const { body } = await as(viewer, 'get', `/api/family-members/${a.id}`)
     expect(body.relationships).toHaveLength(1)
   })
 })
@@ -247,7 +324,7 @@ describe('relationships', () => {
 describe('biographies and translations', () => {
   let member, article
   const read = async (lang) =>
-    (await request(app).get(`/api/articles/${member.id}`).query({ lang }).expect(200)).body
+    (await as(viewer, 'get', `/api/articles/${member.id}`).query({ lang }).expect(200)).body
   const translate = (who, lang, content = '<p>Hello</p>') =>
     as(who, 'put', `/api/articles/${article.id}/translations/${lang}`).send({ content })
 
@@ -259,10 +336,10 @@ describe('biographies and translations', () => {
   })
 
   test('the list includes member names', async () => {
-    const { body } = await request(app).get('/api/articles').expect(200)
+    const { body } = await as(viewer, 'get', '/api/articles').expect(200)
     expect(body).toHaveLength(1)
     expect(body[0]).toMatchObject({ member_name: 'Hamza', id: article.id })
-    expect((await request(app).get(`/api/articles/member/${member.id}`).expect(200)).body).toHaveLength(1)
+    expect((await as(viewer, 'get', `/api/articles/member/${member.id}`).expect(200)).body).toHaveLength(1)
   })
 
   test('readers get the translation, or the original marked as fallback', async () => {
@@ -279,7 +356,7 @@ describe('biographies and translations', () => {
     await translate(admin, 'en').expect(200)
     await translate(admin, 'en', '<p>Hi</p>').expect(200)
     expect((await read('en')).content).toBe('<p>Hi</p>')
-    const list = await request(app).get(`/api/articles/${article.id}/translations`)
+    const list = await as(viewer, 'get', `/api/articles/${article.id}/translations`)
     expect(list.body).toHaveLength(1)
     const { rows } = await query("SELECT action FROM audit_logs WHERE table_name = 'article_translations' ORDER BY id")
     expect(rows.map(r => r.action)).toEqual(['CREATE', 'UPDATE'])
@@ -305,7 +382,7 @@ describe('biographies and translations', () => {
   })
 
   test('supported languages are listed', async () => {
-    expect((await request(app).get('/api/articles/languages').expect(200)).body).toHaveLength(9)
+    expect((await as(viewer, 'get', '/api/articles/languages').expect(200)).body).toHaveLength(9)
   })
 })
 
@@ -384,13 +461,13 @@ describe('images', () => {
   test('an editor can upload, view, edit and delete', async () => {
     const member = await newMember('Hamza')
     const { image } = (await upload(editor, member).expect(201)).body
-    await request(app).get(image.url).expect(200).expect('Content-Type', /png/)
-    const listed = await request(app).get(`/api/images/member/${member.id}`).expect(200)
+    await request(app).get(image.url).set('Cookie', await photoCookie(viewer)).expect(200).expect('Content-Type', /png/)
+    const listed = await as(viewer, 'get', `/api/images/member/${member.id}`).expect(200)
     expect(listed.body.images).toHaveLength(1)
     const edited = await as(editor, 'put', `/api/images/${image.id}`).send({ caption: 'At home' }).expect(200)
     expect(edited.body.caption).toBe('At home')
     await as(editor, 'delete', `/api/images/${image.id}`).expect(200)
-    await request(app).get(image.url).expect(404)
+    await request(app).get(image.url).set('Cookie', await photoCookie(viewer)).expect(404)
     expect(fs.existsSync(path.join(uploadDir, image.filename))).toBe(false)
   })
 
@@ -403,12 +480,12 @@ describe('images', () => {
       .send({ is_primary: true, family_member_id: owner.id })
     for (const image of [second, first]) {
       await choose(image, member).expect(200)
-      const { images } = (await request(app).get(`/api/images/member/${member.id}`)).body
+      const { images } = (await as(viewer, 'get', `/api/images/member/${member.id}`)).body
       expect(images[0].id).toBe(image.id)
       expect(images.filter(i => i.is_primary)).toHaveLength(1)
     }
     await choose(first, other).expect(400)
-    expect((await request(app).get(`/api/images/member/${member.id}/primary`).expect(200)).body.id).toBe(first.id)
+    expect((await as(viewer, 'get', `/api/images/member/${member.id}/primary`).expect(200)).body.id).toBe(first.id)
   })
 
   test('the stored extension follows the image type, not the filename', async () => {
@@ -425,7 +502,7 @@ describe('images', () => {
        SELECT $1, 'old-' || n, 'missing/old-' || n FROM generate_series(1, $2::int) n`,
       [ownerId, count])
   const listed = async (kind, id) =>
-    (await request(app).get(`/api/images/${kind}/${id}`).expect(200)).body.images
+    (await as(viewer, 'get', `/api/images/${kind}/${id}`).expect(200)).body.images
 
   test('the tenth photo is accepted, the eleventh refused, and deleting makes room', async () => {
     const member = await newMember('Hamza')

@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'Pogrešna e-pošta ili lozinka',
   accountOff: 'Ovaj nalog je deaktiviran',
   loginError: 'Prijava nije uspjela. Pokušajte ponovo.',
+  tooManyLogins: 'Previše neuspjelih pokušaja. Pokušajte ponovo za 15 minuta.',
   historyTitle: '{title}: historija',
   pageHistory: 'Historija stranice',
   historyNote: 'Najnovije izmjene su prve. Fotografije nisu dio historije.',

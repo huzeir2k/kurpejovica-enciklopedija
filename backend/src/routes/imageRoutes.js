@@ -4,10 +4,11 @@
  * Handle file uploads and image management for family members and articles.
  * Supports image metadata (captions, alt text, display sizing).
  * Each family member or article can have up to Image.MAX_IMAGES photos.
+ * app.js requires a login for all of them; the role checks are here.
  */
 
 import express from 'express'
-import { authenticateToken, requireEditor } from '../middleware/auth.js'
+import { requireEditor } from '../middleware/auth.js'
 import multer from 'multer'
 import fs from 'fs'
 import * as Image from '../models/Image.js'
@@ -69,7 +70,7 @@ const upload = multer({
  * Note: Either family_member_id or article_id required
  * Responds 409 when that member or article already has the maximum number of photos
  */
-router.post('/upload', authenticateToken, requireEditor, upload.single('file'), async (req, res, next) => {
+router.post('/upload', requireEditor, upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' })
@@ -213,7 +214,7 @@ router.get('/member/:memberId/primary', async (req, res, next) => {
  * - is_primary: Whether this is primary image
  * - family_member_id: (required if setting as primary)
  */
-router.put('/:imageId', authenticateToken, requireEditor, async (req, res, next) => {
+router.put('/:imageId', requireEditor, async (req, res, next) => {
   try {
     const { imageId } = req.params
     const { caption, alt_text, description, display_width, is_primary, family_member_id } = req.body
@@ -259,7 +260,7 @@ router.put('/:imageId', authenticateToken, requireEditor, async (req, res, next)
  * Delete image
  * DELETE /images/:imageId
  */
-router.delete('/:imageId', authenticateToken, requireEditor, async (req, res, next) => {
+router.delete('/:imageId', requireEditor, async (req, res, next) => {
   try {
     const { imageId } = req.params
 

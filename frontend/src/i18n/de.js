@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'E-Mail oder Passwort ist falsch',
   accountOff: 'Dieses Konto wurde deaktiviert',
   loginError: 'Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.',
+  tooManyLogins: 'Zu viele fehlgeschlagene Versuche. Bitte in 15 Minuten erneut versuchen.',
   historyTitle: '{title}: Versionsgeschichte',
   pageHistory: 'Versionsgeschichte',
   historyNote: 'Neueste Änderungen zuerst. Fotos werden nicht erfasst.',

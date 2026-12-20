@@ -21,9 +21,12 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:30
  * Create Axios instance with default configuration
  * - baseURL: All requests are prefixed with /api
  * - Content-Type: application/json for all requests
+ * - withCredentials: lets logging in set the cookie that photos are loaded with,
+ *   also when the API is on another port
  */
 const api = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -35,15 +38,7 @@ const api = axios.create({
  * How it works:
  * 1. Retrieves authToken from localStorage (set during login)
  * 2. If token exists, adds it to Authorization header: "Bearer {token}"
- * 3. Token is validated by backend middleware on protected routes
- * 
- * Routes that require authentication:
- * - POST /family-members (create)
- * - PUT /family-members/:id (update)
- * - DELETE /family-members/:id (delete)
- * - POST /general-articles (create)
- * - PUT /general-articles/:id (update)
- * - DELETE /general-articles/:id (delete)
+ * 3. Token is validated by the backend; everything except logging in needs it
  */
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('authToken')
@@ -60,10 +55,10 @@ api.interceptors.request.use((config) => {
  * - On success: Pass response through unchanged
  * - On 401 (Unauthorized): 
  *   1. Remove stored token from localStorage
- *   2. Redirect user to login page
+ *   2. Redirect user to login page, remembering the page they were on
  *   3. This happens when token expires or is invalid
  *   Exceptions: a failed login shows its own error, and a failed session check
- *   just leaves the visitor logged out (the router guard protects private pages)
+ *   just leaves the visitor logged out (the router then shows the login page)
  * - On other errors: Pass error to caller for specific handling
  */
 api.interceptors.response.use(
@@ -74,7 +69,8 @@ api.interceptors.response.use(
       // Token is invalid or expired - clear it and redirect
       localStorage.removeItem('authToken')
       if (url !== '/auth/me') {
-        window.location.href = '/login'
+        const { pathname, search } = window.location
+        window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}`
       }
     }
     return Promise.reject(error)

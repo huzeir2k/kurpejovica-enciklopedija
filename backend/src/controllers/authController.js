@@ -6,8 +6,13 @@
 
 import * as User from '../models/User.js'
 import { generateToken } from '../utils/jwt.js'
-import { verifyPassword } from '../utils/password.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
+import { setPhotoCookie, clearPhotoCookie } from '../middleware/auth.js'
 import { logAudit } from '../services/auditService.js'
+
+// Checked when the email is unknown, so the response time does not give away
+// which addresses have an account
+const NO_USER_HASH = await hashPassword('no such user')
 
 /**
  * User login endpoint
@@ -19,13 +24,10 @@ export const login = async (req, res, next) => {
 
     // Find user by email
     const user = await User.findUserByEmail(email)
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password' })
-    }
 
     // Verify password
-    const isValidPassword = await verifyPassword(password, user.password_hash)
-    if (!isValidPassword) {
+    const isValidPassword = await verifyPassword(password, user?.password_hash ?? NO_USER_HASH)
+    if (!user || !isValidPassword) {
       return res.status(401).json({ error: 'Invalid email or password' })
     }
 
@@ -36,6 +38,7 @@ export const login = async (req, res, next) => {
 
     // Generate JWT token
     const token = generateToken(user)
+    setPhotoCookie(req, res, token)
 
     // Return token and user info (without password)
     res.json({
@@ -53,6 +56,16 @@ export const login = async (req, res, next) => {
 }
 
 /**
+ * User logout endpoint
+ * POST /auth/logout
+ * The client discards its own token; only the photo cookie needs the server
+ */
+export const logout = (req, res) => {
+  clearPhotoCookie(req, res)
+  res.status(204).end()
+}
+
+/**
  * Get current user info
  * GET /auth/me (requires authentication)
  */
@@ -63,6 +76,8 @@ export const getCurrentUser = async (req, res, next) => {
       return res.status(404).json({ error: 'User not found' })
     }
 
+    // Covers anyone who logged in before photos needed the cookie
+    setPhotoCookie(req, res, req.headers['authorization'].split(' ')[1])
     res.json(user)
   } catch (error) {
     next(error)

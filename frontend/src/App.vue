@@ -27,7 +27,7 @@ const views = computed(() => {
   return [
     { label: t('read'), to: base, active: view === 'read', show: true },
     { label: t('edit'), to: `${base}/edit`, active: view === 'edit', show: mayEdit },
-    { label: t('viewHistory'), to: `${base}/history`, active: view === 'history', show: authStore.isAuthenticated },
+    { label: t('viewHistory'), to: `${base}/history`, active: view === 'history', show: true },
   ].filter((tab) => tab.show)
 })
 
@@ -41,22 +41,14 @@ function search() {
 
 async function logout() {
   await authStore.logout()
-  if (route.meta.requiresAuth) router.push('/')
+  router.push('/login')
 }
 
 watch(() => route.fullPath, () => {
   menuOpen.value = false
 })
 
-/**
- * Restore the signed-in user and pick a language
- */
-onMounted(async () => {
-  await Promise.all([
-    authStore.fetchCurrentUser(),
-    languageStore.initializeLanguage(),
-  ])
-})
+onMounted(() => languageStore.initializeLanguage())
 </script>
 
 <template>
@@ -73,13 +65,15 @@ onMounted(async () => {
       </button>
 
       <nav :class="{ open: menuOpen }" :aria-label="t('navigation')">
-        <h2>{{ t('navigation') }}</h2>
-        <ul>
-          <li><RouterLink to="/">{{ t('mainPage') }}</RouterLink></li>
-          <li><RouterLink to="/people">{{ t('people') }}</RouterLink></li>
-          <li><RouterLink to="/articles">{{ t('articles') }}</RouterLink></li>
-          <li><RouterLink to="/random">{{ t('randomPage') }}</RouterLink></li>
-        </ul>
+        <template v-if="authStore.isAuthenticated">
+          <h2>{{ t('navigation') }}</h2>
+          <ul>
+            <li><RouterLink to="/">{{ t('mainPage') }}</RouterLink></li>
+            <li><RouterLink to="/people">{{ t('people') }}</RouterLink></li>
+            <li><RouterLink to="/articles">{{ t('articles') }}</RouterLink></li>
+            <li><RouterLink to="/random">{{ t('randomPage') }}</RouterLink></li>
+          </ul>
+        </template>
 
         <template v-if="authStore.canEdit">
           <h2>{{ t('tools') }}</h2>
@@ -117,10 +111,9 @@ onMounted(async () => {
           <span class="user-name">{{ authStore.user.name }}</span>
           <button type="button" class="link-button" @click="logout">{{ t('logOut') }}</button>
         </template>
-        <RouterLink v-else to="/login">{{ t('logIn') }}</RouterLink>
       </div>
 
-      <div class="header-bar">
+      <div v-if="authStore.isAuthenticated" class="header-bar">
         <ul class="page-tabs">
           <li class="active">
             <RouterLink :to="pageLink">{{ t(route.meta.tab) }}</RouterLink>

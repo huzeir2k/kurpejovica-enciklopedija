@@ -5,13 +5,22 @@
  * - tab: name of the page's first tab, as a key in the language files
  * - kind ('member' | 'article') and view ('read' | 'edit' | 'history'):
  *   pages with Read / Edit / View history tabs
- * - requiresAuth, requiresEdit, requiresAdmin: who may open the page
+ * - requiresEdit, requiresAdmin: who may open the page
+ *
+ * The encyclopedia is for the family only: every page except /login needs an account.
  */
 
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { familyService } from '@/services/familyService'
 import generalArticleService from '@/services/generalArticleService'
+
+/**
+ * The page to open after logging in: the one asked for, if it is on this site
+ */
+export function afterLogin({ query: { redirect } }) {
+  return typeof redirect === 'string' && /^\/(?!\/)/.test(redirect) ? redirect : '/'
+}
 
 /**
  * Pick any person or article, other than the page being left
@@ -68,19 +77,19 @@ const routes = [
     path: '/member/:id/edit',
     name: 'EditMember',
     component: () => import('@/pages/EditMemberPage.vue'),
-    meta: { tab: 'person', kind: 'member', view: 'edit', requiresAuth: true, requiresEdit: true },
+    meta: { tab: 'person', kind: 'member', view: 'edit', requiresEdit: true },
   },
   {
     path: '/member/:id/history',
     name: 'MemberHistory',
     component: () => import('@/pages/HistoryPage.vue'),
-    meta: { tab: 'person', kind: 'member', view: 'history', requiresAuth: true },
+    meta: { tab: 'person', kind: 'member', view: 'history' },
   },
   {
     path: '/family',
     name: 'FamilyManagement',
     component: () => import('@/pages/FamilyManagementPage.vue'),
-    meta: { tab: 'specialPage', requiresAuth: true, requiresEdit: true },
+    meta: { tab: 'specialPage', requiresEdit: true },
   },
   {
     path: '/search',
@@ -92,7 +101,7 @@ const routes = [
     path: '/admin',
     name: 'Admin',
     component: () => import('@/pages/AdminPage.vue'),
-    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAdmin: true },
   },
   {
     path: '/articles',
@@ -110,25 +119,25 @@ const routes = [
     path: '/articles/:id/edit',
     name: 'EditArticle',
     component: () => import('@/pages/ArticlePage.vue'),
-    meta: { tab: 'article', kind: 'article', view: 'edit', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'article', kind: 'article', view: 'edit', requiresAdmin: true },
   },
   {
     path: '/articles/:id/history',
     name: 'ArticleHistory',
     component: () => import('@/pages/HistoryPage.vue'),
-    meta: { tab: 'article', kind: 'article', view: 'history', requiresAuth: true },
+    meta: { tab: 'article', kind: 'article', view: 'history' },
   },
   {
     path: '/admin/articles',
     name: 'AdminArticles',
     component: () => import('@/pages/AdminArticlePage.vue'),
-    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAdmin: true },
   },
   {
     path: '/admin/biographies',
     name: 'AdminBiographies',
     component: () => import('@/pages/ArticleEditorPage.vue'),
-    meta: { tab: 'specialPage', requiresAuth: true, requiresAdmin: true },
+    meta: { tab: 'specialPage', requiresAdmin: true },
   },
 ]
 
@@ -143,17 +152,20 @@ const router = createRouter({
 })
 
 /**
- * Send visitors away from pages they may not open
+ * Send visitors to the login page, and back to where they were going afterwards
  */
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
 
   // On a fresh load the user has not been restored from the saved token yet
-  if (to.meta.requiresAuth) {
-    await authStore.fetchCurrentUser()
-  }
+  await authStore.fetchCurrentUser()
 
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) return '/login'
+  if (to.name === 'Login') {
+    return authStore.isAuthenticated ? afterLogin(to) : true
+  }
+  if (!authStore.isAuthenticated) {
+    return { name: 'Login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+  }
   if (to.meta.requiresAdmin && !authStore.isAdmin) return '/'
   if (to.meta.requiresEdit && !authStore.canEdit) return '/'
 })

@@ -2,7 +2,7 @@
 /**
  * LOGIN PAGE COMPONENT
  * 
- * User authentication form for accessing protected areas
+ * User authentication form; the only page that opens without an account
  * Handles email/password login and manages JWT token
  * 
  * Features:
@@ -10,7 +10,7 @@
  * - Form validation (HTML5 required attributes)
  * - Error message display
  * - Loading state during login request
- * - Redirect to home page on successful login
+ * - Opens the page the visitor was going to, or the main page, on success
  * 
  * Authentication Flow:
  * 1. User enters email and password
@@ -19,7 +19,7 @@
  * 4. On success:
  *    - JWT token stored in localStorage
  *    - Auth store updated with user data
- *    - Router redirects to home page (/)
+ *    - Router opens the page that was asked for, or the main page
  * 5. On error:
  *    - Error message displayed to user
  *    - User can retry or contact admin
@@ -49,7 +49,8 @@
 
 import { ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { afterLogin } from '@/router'
 import { t } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FormInput from '@/components/FormInput.vue'
@@ -129,11 +130,11 @@ const { login } = useAuth()
 /**
  * router: Vue Router instance
  * 
- * Used to navigate to home page after successful login
- * router.push('/') redirects to home page
+ * Used to leave this page after successful login
  * Automatically executes route guards in router/index.js
  */
 const router = useRouter()
+const route = useRoute()
 
 /**
  * FUNCTIONS
@@ -149,7 +150,7 @@ const router = useRouter()
  * 4. On success:
  *    - Token stored in localStorage by authService
  *    - User data fetched and stored in auth store
- *    - Redirect to home page with router.push('/')
+ *    - Open the page that was asked for, or the main page
  * 5. On error:
  *    - Extract error message from API response
  *    - Display message to user
@@ -173,7 +174,7 @@ const router = useRouter()
  * // User enters email/password and clicks submit
  * // handleLogin() executes automatically
  * // Shows loading spinner while authenticating
- * // Redirects to home on success, shows error on failure
+ * // Leaves the page on success, shows error on failure
  */
 async function handleLogin() {
   // Clear previous error message
@@ -187,12 +188,11 @@ async function handleLogin() {
     // This will throw if credentials are invalid or server error
     await login(email.value, password.value)
     
-    // Login successful - redirect to home page
-    router.push('/')
+    router.push(afterLogin(route))
   } catch (err) {
     // Login failed - show error message to user
     // Try to use API error message, fallback to generic message
-    error.value = { 401: 'wrongLogin', 403: 'accountOff' }[err.response?.status] || 'loginError'
+    error.value = { 401: 'wrongLogin', 403: 'accountOff', 429: 'tooManyLogins' }[err.response?.status] || 'loginError'
   } finally {
     // Always re-enable form, even if login failed
     loading.value = false

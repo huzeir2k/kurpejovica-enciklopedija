@@ -24,7 +24,7 @@ backend/
 ## Installation
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 24
 - PostgreSQL 12+
 
 ### Setup Steps
@@ -98,6 +98,11 @@ Response (200):
   "role": "editor"
 }
 ```
+
+Both responses also set a cookie that is needed to open photos under `/images`.
+`POST /api/auth/logout` clears it.
+
+Everything below needs the `Authorization: Bearer <token>` header, also for reading.
 
 ### Family Member Endpoints
 
@@ -248,6 +253,7 @@ Response (200):
 
 ## User Roles
 
+- **no account**: Can only log in
 - **viewer**: Default role, can only view articles and family members
 - **editor**: Can create and edit articles and family members
 - **admin**: Can manage users and perform all operations
@@ -316,6 +322,7 @@ DB_PASSWORD=your_password
 # Server Configuration
 PORT=3000
 NODE_ENV=development
+# HOST=127.0.0.1   # on a server, so only the web server can reach the API
 
 # JWT Configuration
 JWT_SECRET=your_super_secret_key_here
@@ -357,12 +364,15 @@ HTTP Status Codes:
 - 403: Forbidden (insufficient permissions)
 - 404: Not Found
 - 409: Conflict (duplicate resource)
+- 429: Too many failed logins
 - 500: Internal Server Error
 
 ## Security
 
 - **Password Hashing**: Bcryptjs with 10 salt rounds
+- **Family Only**: Nothing can be read without an account, photos included
 - **Token Authentication**: JWT with configurable expiration
+- **Login Limits**: After 20 failed logins from one connection, or 50 for one account, more are refused for 15 minutes
 - **Input Validation**: Joi schemas for all requests
 - **SQL Injection Prevention**: Parameterized queries
 - **CORS**: Restricted to frontend origin
@@ -375,7 +385,7 @@ HTTP Status Codes:
 1. Create controller in `src/controllers/`
 2. Create validation schema in `src/validators/schemas.js`
 3. Create route file in `src/routes/`
-4. Import and use route in `src/server.js`
+4. Import and use route in `src/app.js`, below the `authenticateToken` line
 
 ### Modifying Database Schema
 

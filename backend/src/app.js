@@ -19,12 +19,17 @@ import imageRoutes, { uploadDir } from './routes/imageRoutes.js'
 
 // Import middleware
 import { errorHandler } from './middleware/errorHandler.js'
+import { authenticateToken, authenticatePhoto } from './middleware/auth.js'
 
 // Load environment variables
 dotenv.config()
 
 // Initialize Express app
 const app = express()
+
+// On the server, requests arrive through a web server on the same machine.
+// Believe only that one about who the visitor is and whether they used HTTPS.
+app.set('trust proxy', 'loopback')
 
 // ============================================
 // MIDDLEWARE
@@ -55,9 +60,12 @@ app.use((req, res, next) => {
 })
 
 /**
- * Static Files - Serve uploaded images
+ * Static Files - Serve uploaded images to logged-in users
+ * Browsers may keep a copy, but must check that access is still allowed
  */
-app.use('/images', express.static(uploadDir))
+app.use('/images', authenticatePhoto, express.static(uploadDir, {
+  setHeaders: (res) => res.setHeader('Cache-Control', 'private, no-cache'),
+}))
 
 // ============================================
 // HEALTH CHECK ENDPOINT
@@ -81,8 +89,11 @@ app.get('/health', (req, res) => {
 
 /**
  * API Routes - Mounted at /api path for better organization
+ * The encyclopedia is for the family only: everything except logging in needs
+ * an account, so any new route belongs below the authenticateToken line
  */
 app.use('/api/auth', authRoutes)
+app.use('/api', authenticateToken)
 app.use('/api/family-members', familyRoutes)
 app.use('/api/articles', articleRoutes)
 app.use('/api/general-articles', generalArticleRoutes)

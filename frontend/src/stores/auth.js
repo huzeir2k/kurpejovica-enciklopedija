@@ -113,7 +113,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Logout current user
    * 
    * Process:
-   * 1. Calls authService.logout to clear token from storage
+   * 1. Calls authService.logout to clear the token and photo access
    * 2. Clears user and token from store
    * 3. Subsequent API calls will be unauthenticated
    * 4. User is redirected to login on next protected route access
@@ -136,7 +136,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Fetch current authenticated user information
    * 
    * Used on app startup to restore user session
-   * Called in App.vue onMounted hook
+   * Called by the router before every page; asks the server only once
    * Only fetches if token exists in localStorage
    * 
    * Process:

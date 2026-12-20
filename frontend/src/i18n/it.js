@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'E-mail o password errata',
   accountOff: 'Questo account è stato disattivato',
   loginError: 'Accesso non riuscito. Riprova.',
+  tooManyLogins: 'Troppi tentativi non riusciti. Riprova tra 15 minuti.',
   historyTitle: '{title}: cronologia',
   pageHistory: 'Cronologia della pagina',
   historyNote: 'Prima le modifiche più recenti. Le foto non fanno parte della cronologia.',

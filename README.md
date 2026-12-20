@@ -5,7 +5,7 @@ with their biography, photos and relatives, plus general articles about the fami
 
 - Available in 9 languages; biographies can be translated too
 - References and page history
-- Anyone can read; only people with an account can edit
+- Private: only family members with an account can read it
 - Light and dark mode, on computers and phones
 
 Built with Vue 3, Express and PostgreSQL.
@@ -35,7 +35,7 @@ To stop, run `docker compose down`. **Adding `-v` erases all data and photos.**
 <details>
 <summary>Running without Docker</summary>
 
-You need Node.js 20.19+ or 22.12+, and PostgreSQL 12+. `./quickstart.sh` installs the packages,
+You need Node.js 24 and PostgreSQL 12+. `./quickstart.sh` installs the packages,
 sets up the database and offers to create the first admin. Then, in two terminals:
 
 ```bash
@@ -51,8 +51,8 @@ Settings are in `backend/.env`.
 
 | Role | Can |
 |------|-----|
-| Visitor, no account | Read and search |
-| Viewer | Also see page history |
+| No account | Only see the login page |
+| Viewer | Read, search, and see page history |
 | Editor | Also manage people, relationships and their photos |
 | Admin | Also write biographies, articles and translations, and manage users |
 
@@ -60,16 +60,15 @@ Settings are in `backend/.env`.
 
 | Problem | Try |
 |---------|-----|
-| "Failed to load the main page" | The backend isn't running. See why with `docker compose logs backend` |
+| "Failed to load the main page", or "Login failed" | The backend isn't running. See why with `docker compose logs backend` |
 | "password authentication failed" | `DB_PASSWORD` or `DB_USER` was changed after the first start. The database keeps its original login, so change the setting back |
 | A file is "missing" after switching branches | `docker compose up -d --force-recreate frontend` |
 | A photo is refused | Use JPEG, PNG, WebP or GIF, up to 10 MB, and at most 10 per person or article |
 
 ## Putting it online
 
-`./deploy.sh` sets up the API and database on an Ubuntu 22.04 server. The website is built
-separately: set `VITE_API_URL` in `frontend/.env.production`, run `npm run build` in `frontend/`,
-and serve `frontend/dist`. Use HTTPS, strong passwords and regular backups.
+The [hosting guide](docs/HOSTING.md) explains it step by step: you need a small Ubuntu server and a
+domain name, and `./deploy.sh` does the rest, including HTTPS.
 
 ## More
 

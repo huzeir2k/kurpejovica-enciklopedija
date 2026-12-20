@@ -6,6 +6,7 @@
  * 
  * Environment variables required:
  * - PORT: Server port (default: 3000)
+ * - HOST: Address to listen on (default: all; use 127.0.0.1 behind a web server)
  * - DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD: Database configuration
  * - JWT_SECRET: Secret key for JWT token signing
  * - UPLOAD_DIR: Where images are stored (default: uploads/images)
@@ -23,7 +24,7 @@ const PORT = process.env.PORT || 3000
 /**
  * Start the Express server
  */
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, process.env.HOST, () => {
   console.log(`
 ╔════════════════════════════════════════════════════════════╗
 ║                                                            ║

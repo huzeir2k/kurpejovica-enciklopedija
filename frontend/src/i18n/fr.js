@@ -93,6 +93,7 @@ export default {
   wrongLogin: 'E-mail ou mot de passe incorrect',
   accountOff: 'Ce compte a été désactivé',
   loginError: 'La connexion a échoué. Veuillez réessayer.',
+  tooManyLogins: 'Trop de tentatives échouées. Veuillez réessayer dans 15 minutes.',
   historyTitle: '{title} : historique',
   pageHistory: 'Historique de la page',
   historyNote: 'Modifications les plus récentes en premier. Les photos ne font pas partie de l’historique.',
