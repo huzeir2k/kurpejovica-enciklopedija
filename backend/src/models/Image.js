@@ -5,6 +5,7 @@
  * Supports images for both family members and articles with sizing, captions, and galleries.
  */
 
+import fs from 'fs'
 import { query, getClient } from '../database/db.js'
 
 /** Most photos a family member or an article can have */
@@ -251,4 +252,15 @@ export const getImageByFilename = async (filename) => {
   )
 
   return result.rows[0] || null
+}
+
+/**
+ * Remove the files of photos whose rows are gone, such as when their page is deleted.
+ * A file that is already missing is skipped.
+ * @param {Array<{file_path: string}>} images - Rows read before the delete
+ */
+export const removeImageFiles = (images) => {
+  for (const image of images) {
+    fs.rmSync(image.file_path, { force: true })
+  }
 }

@@ -5,6 +5,7 @@
  */
 
 import * as FamilyMember from '../models/FamilyMember.js'
+import { getImagesByMember, removeImageFiles } from '../models/Image.js'
 import { logAudit } from '../services/auditService.js'
 import { getMemberHistory } from '../services/historyService.js'
 
@@ -244,8 +245,12 @@ export const deleteFamilyMember = async (req, res, next) => {
       return res.status(404).json({ error: 'Family member not found' })
     }
 
+    // The photo rows go with the member, so note their files first
+    const images = await getImagesByMember(id)
+
     // Delete the family member (relationships will be cascade deleted)
     await FamilyMember.deleteFamilyMember(id)
+    removeImageFiles(images)
 
     // Log audit
     await logAudit(req.user.id, 'family_members', id, 'DELETE', member, null)

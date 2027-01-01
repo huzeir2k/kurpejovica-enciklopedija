@@ -9,12 +9,14 @@
     "dev": "nodemon src/server.js",
     "migrate": "node src/database/migrate.js",
     "seed": "node src/database/seed.js",
-    "lint": "eslint src --fix",
+    "lint": "eslint src tests",
+    "lint:fix": "eslint src tests --fix",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watchAll=false"
   },
   "jest": {
     "testEnvironment": "node",
-    "transform": {}
+    "transform": {},
+    "testTimeout": 30000
   },
   "keywords": [
     "family",

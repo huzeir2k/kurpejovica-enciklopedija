@@ -623,3 +623,108 @@ describe('images', () => {
       .expect(400)
   })
 })
+
+describe('general articles', () => {
+  const create = (fields = {}) =>
+    as(admin, 'post', '/api/general-articles').send({ title: 'Village', category: 'Places', content: 'x', ...fields })
+
+  test('can be read, updated and deleted by an admin, and every change is audited', async () => {
+    const { id } = (await create().expect(201)).body
+    expect((await as(viewer, 'get', `/api/general-articles/${id}`).expect(200)).body.title).toBe('Village')
+
+    const updated = await as(admin, 'put', `/api/general-articles/${id}`).send({ title: 'The village' }).expect(200)
+    expect(updated.body.title).toBe('The village')
+    expect(updated.body.category).toBe('Places') // untouched fields are kept
+
+    await as(admin, 'delete', `/api/general-articles/${id}`).expect(200)
+    await as(viewer, 'get', `/api/general-articles/${id}`).expect(404)
+
+    const { rows } = await query(
+      "SELECT action FROM audit_logs WHERE table_name = 'general_articles' AND record_id = $1 ORDER BY id", [id])
+    expect(rows.map(r => r.action)).toEqual(['CREATE', 'UPDATE', 'DELETE'])
+  })
+
+  test('only admins can write, and title and content are required', async () => {
+    await as(editor, 'post', '/api/general-articles').send({ title: 'T', content: 'x' }).expect(403)
+    await create({ title: '' }).expect(400)
+    await create({ content: undefined }).expect(400)
+    const { id } = (await create().expect(201)).body
+    await as(editor, 'put', `/api/general-articles/${id}`).send({ title: 'No' }).expect(403)
+    await as(viewer, 'delete', `/api/general-articles/${id}`).expect(403)
+  })
+
+  test('a missing article gives 404 for every action', async () => {
+    await as(viewer, 'get', '/api/general-articles/999999').expect(404)
+    await as(viewer, 'get', '/api/general-articles/999999/history').expect(404)
+    await as(admin, 'put', '/api/general-articles/999999').send({ title: 'x' }).expect(404)
+    await as(admin, 'delete', '/api/general-articles/999999').expect(404)
+  })
+
+  test('categories are listed once each, in order, and can filter the list', async () => {
+    await create({ title: 'A', category: 'Stories' }).expect(201)
+    await create({ title: 'B', category: 'Places' }).expect(201)
+    await create({ title: 'C', category: 'Places' }).expect(201)
+    await create({ title: 'D', category: null }).expect(201)
+    expect((await as(viewer, 'get', '/api/general-articles/categories').expect(200)).body.categories
+      .map(c => c.category ?? c)).toEqual(['Places', 'Stories'])
+    const places = await as(viewer, 'get', '/api/general-articles').query({ category: 'Places' }).expect(200)
+    expect(places.body.articles.map(a => a.title).sort()).toEqual(['B', 'C'])
+  })
+})
+
+describe('family member search', () => {
+  test('needs at least two characters', async () => {
+    await as(viewer, 'get', '/api/family-members/search').query({ q: 'a' }).expect(400)
+    await as(viewer, 'get', '/api/family-members/search').query({ q: '  ' }).expect(400)
+    await as(viewer, 'get', '/api/family-members/search').expect(400)
+  })
+
+  test('matches any part of the name, whatever the case, in name order', async () => {
+    for (const name of ['Hamza Kurpejović', 'Amra Kurpejović', 'Edin Hodžić']) await newMember(name)
+    const res = await as(viewer, 'get', '/api/family-members/search').query({ q: 'KURPEJ' }).expect(200)
+    expect(res.body.members.map(m => m.name)).toEqual(['Amra Kurpejović', 'Hamza Kurpejović'])
+    expect(res.body.count).toBe(2)
+  })
+})
+
+describe('deleting pages', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+  const photo = async (field, id, who = admin) =>
+    (await as(who, 'post', '/api/images/upload').field(field, id)
+      .attach('file', png, { filename: 'p.png', contentType: 'image/png' }).expect(201)).body.image
+  const onDisk = (image) => fs.existsSync(path.join(uploadDir, image.filename))
+
+  test('deleting a member removes their relationships, biography and photo files', async () => {
+    const parent = await newMember('Parent')
+    const child = await newMember('Child')
+    await relate(parent, child, 'parent').expect(201)
+    const bio = (await as(admin, 'post', '/api/articles')
+      .send({ family_member_id: child.id, language: 'sr', content: '<p>A life.</p>' }).expect(201)).body
+    const image = await photo('family_member_id', child.id, editor)
+    expect(onDisk(image)).toBe(true)
+
+    await as(editor, 'delete', `/api/family-members/${child.id}`).expect(200)
+
+    await as(viewer, 'get', `/api/family-members/${child.id}`).expect(404)
+    const tree = await as(viewer, 'get', `/api/family-members/${parent.id}/tree`).expect(200)
+    expect(JSON.stringify(tree.body)).not.toContain('"Child"')
+    expect(onDisk(image)).toBe(false)
+    expect((await query('SELECT 1 FROM articles WHERE id = $1', [bio.id])).rows).toHaveLength(0)
+    const { rows } = await query(
+      "SELECT action FROM audit_logs WHERE table_name = 'family_members' AND record_id = $1 AND action = 'DELETE'", [child.id])
+    expect(rows).toHaveLength(1)
+  })
+
+  test('deleting a general article removes its photo files', async () => {
+    const { id } = (await as(admin, 'post', '/api/general-articles').send({ title: 'Village', content: 'x' }).expect(201)).body
+    const image = await photo('article_id', id)
+    await as(admin, 'delete', `/api/general-articles/${id}`).expect(200)
+    expect(onDisk(image)).toBe(false)
+  })
+
+  test('only editors can delete members, and a missing member gives 404', async () => {
+    const member = await newMember('Hamza')
+    await as(viewer, 'delete', `/api/family-members/${member.id}`).expect(403)
+    await as(editor, 'delete', '/api/family-members/999999').expect(404)
+  })
+})
