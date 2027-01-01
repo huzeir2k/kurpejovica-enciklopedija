@@ -6,6 +6,7 @@
  */
 
 import * as GeneralArticle from '../models/GeneralArticle.js'
+import { getImagesByArticle, removeImageFiles } from '../models/Image.js'
 import { logAudit } from '../services/auditService.js'
 import { getGeneralArticleHistory } from '../services/historyService.js'
 
@@ -149,7 +150,11 @@ export const deleteArticle = async (req, res, next) => {
       return res.status(404).json({ error: 'Article not found' })
     }
 
+    // The photo rows go with the article, so note their files first
+    const images = await getImagesByArticle(id)
+
     await GeneralArticle.deleteGeneralArticle(id)
+    removeImageFiles(images)
 
     // Log the audit
     await logAudit(user_id, 'general_articles', id, 'DELETE', article, null)
