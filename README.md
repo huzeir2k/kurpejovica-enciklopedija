@@ -1,5 +1,7 @@
 # Kurpejovica Enciklopedija
 
+[![CI](https://github.com/huzeir2k/kurpejovica-enciklopedija/actions/workflows/ci.yml/badge.svg)](https://github.com/huzeir2k/kurpejovica-enciklopedija/actions/workflows/ci.yml)
+
 A family encyclopedia that looks and works like a classic wiki: a page for every person,
 with their biography, photos and relatives, plus general articles about the family.
 
@@ -83,5 +85,8 @@ To run the API tests, which **wipe the database they use**, create a separate on
 createdb kurpejovica_test
 cd backend && DB_NAME=kurpejovica_test npm test
 ```
+
+GitHub Actions runs them against PostgreSQL 16 on every push and pull request, along with
+`npm run lint` and a build of the frontend ([workflow](.github/workflows/ci.yml)).
 
 MIT License.
